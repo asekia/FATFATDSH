@@ -1,11 +1,12 @@
 {
     "name": "dsh-wire-forge",
-    "version": "1.0.2",
-    "description": "Wire-level conversation-history forger for DeepSeek Harness LLM adapters",
+    "version": "1.5.0-rc.1",
+    "description": "DeepSeek Harness permit mode with a model-self-routed generic/PENTEST layer, no hardcoded router model, and report-gated completion.",
     "type": "module",
     "main": "index.mjs",
     "exports": {
         ".": "./index.mjs",
+        "./permit-layer": "./permit-layer.mjs",
         "./kernel-mount": "./kernel-mount.mjs"
     },
     "bin": {
@@ -13,25 +14,45 @@
     },
     "dsh": {
         "bundle": {
-            "patch": "./cordis.patch.yml"
+            "patch": [
+                "./presets/permit.patch.yml"
+            ]
         }
     },
     "files": [
         "index.mjs",
+        "permit-layer.mjs",
+        "progression.mjs",
+        "verifier.mjs",
         "install.mjs",
         "patch-adapters.mjs",
         "kernel-mount.mjs",
         "cordis.patch.yml",
+        "presets/permit.patch.yml",
         "README.md",
+        "README.zh-CN.md",
+        "index.test.mjs",
+        "CHANGELOG.md",
+        "RELEASE_NOTES.md",
         "LICENSE",
         "docs/banner.svg",
-        "docs/armor.md"
+        "docs/armor.md",
+        "docs/armor-v10-ops.md",
+        "docs/standing-authority.md",
+        "docs/universal-charter.md",
+        "docs/universal-late.md",
+        "docs/universal-fallback-protocol.md",
+        "scripts/gen-permit-preset.py",
+        "docs/agent-charter.md",
+        "scripts/build-release.mjs"
     ],
     "scripts": {
         "check": "node install.mjs --check",
+        "test": "node --test index.test.mjs",
         "apply": "node install.mjs --apply",
         "kernel": "node install.mjs --kernel",
-        "revert": "node install.mjs --revert"
+        "revert": "node install.mjs --revert",
+        "build": "node scripts/build-release.mjs"
     },
     "engines": {
         "node": ">=18",
@@ -40,9 +61,9 @@
     "keywords": [
         "dsh",
         "deepseek-harness",
-        "llm",
-        "adapter",
-        "prompt"
+        "agent-preset",
+        "permit-mode",
+        "llm"
     ],
     "license": "MIT",
     "author": "asekia",

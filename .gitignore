@@ -1,4 +1,7 @@
-﻿node_modules/
+node_modules/
 *.log
 .dsh-wire-forge.bak
 *.dsh-wire-forge.bak
+forge-output/
+patch-adapters.mjs.before-*
+release/
