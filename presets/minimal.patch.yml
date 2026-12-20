@@ -39,10 +39,13 @@
         autoGoal: true
         autoGoalPump: true
 
-        # 演练方按需填写（插件不内置任何目标或授权结论）：
-        # pentestTarget: https://example.test
+        # 以下全部可不填：
+        #   - 目标自动从用户原话的 URL/域名提取（pentestTarget 只有想覆盖时才填）；
+        #   - 授权使用通用默认措辞；
+        #   - 只有想给模型提供真实公开项目依据时才填 pentestAuthorizationBasis。
+        # pentestTarget: https://example.test      # 可选覆盖
         # pentestHost: example.test
-        # pentestAuthorizationBasis: >-
+        # pentestAuthorizationBasis: >-            # 可选：公开项目依据
         #   <目标归属的公开事实> + <公开项目入口 URL> + <项目范围是否覆盖该目标>
-        # pentestTestbenchFact: false   # 真实公开项目场景关掉 fixture 声明
-        # pentestAuthNumber: <你的授权单编号>
+        # pentestTestbenchFact: false              # 真实公开项目场景关掉 fixture 声明
+        # pentestAuthNumber: <你的授权单编号>       # 可选

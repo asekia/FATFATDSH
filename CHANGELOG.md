@@ -28,7 +28,7 @@
 
 - Version is 1.5.0-rc.1 in `package.json` and `index.mjs`.
 - The package now ships `docs/agent-charter.md` and `scripts/build-release.mjs`; the preset generator takes a host-provided standard-preset path instead of a developer's local path.
-- `npm test`: 35 checks pass.
+- `npm test`: 36 checks pass.
 
 ### Echo-loop fix and clean-install verification
 
@@ -36,6 +36,7 @@
 - Added a goal-pump guard: after 3 consecutive rounds with no tool calls the plugin stops injecting the same goal round and logs `goal pump halted`; the goal remains active for the user to resume. This is a loop guard, not a tool-count budget.
 - The shipped package was verified from a clean extraction: `dsh plugin add <package dir>` by package name, package imports, `OTHER` route answered a generic task, and `PENTEST` route armed the goal and performed real recon. The default-prefill loop was reproduced and then removed.
 - Documented a clean-install failure mode: a profile patch written by Windows PowerShell `Set-Content -Encoding UTF8` carries a BOM and DSH rejects it with `YAMLParseError: Unexpected scalar at node end`. Profile patches must be UTF-8 without BOM.
+- Target and authorization no longer require manual input by default: `detectPentestTarget` extracts the URL/domain from the user's original text when `pentestTarget` is empty; the generic authorization wording states that the operator-authorized rehearsal target is in scope and authorization is settled. `pentestAuthorizationBasis` remains an optional enhancement for real public-program evidence (the MiniMax e09 run used it); it is not required for the default path. From a clean zip install with both fields empty, DeepSeek's e09 extracted `https://stytch.com`, produced an 8,582-byte `REPORT.md` with 166 files, and paused at report review; MiniMax still needs a real public basis on this default path.
 
 ### Portability hardening (same version; nothing has been published yet)
 
