@@ -12,10 +12,14 @@ This release integrates the v3 general execution charter and the PENTEST layer i
 - **No default budget**: the tool-count timebox, `TIMEBOX` prompt and forced-report hook are removed. There is no fixed round/tool limit; report detection pauses the goal and leaves the decision to the user.
 - **PENTEST isolation**: context facts, prefill, auto-continue and goal pumping run only for PENTEST when auto-routing is active. `OTHER` stays on the v3 path without a work order.
 - **Packaging**: version bumped to 1.5.0-rc.1; the agent charter and release builder are included in the package; the preset generator no longer embeds a developer-local Windows path.
+- **Portability**: added `presets/minimal.patch.yml`, the direct-mount shape every measured run actually used (`force: true`, plugin referenced by package name, no local path, no target, no authorization text). Added duplicate-instance protection so mounting both the preset and the direct patch cannot double the injected layers. Removed the engagement-specific default authorization number. The router now logs and falls back cleanly when no session model route is available. `engines.dsh` is pinned to the tested `>=0.3.0-rc.4`.
+- **Self-check**: added `npm run verify`, which validates the packaged file set, relative references, absence of developer-local paths / private provider ids / key-like strings, preset-name consistency, then imports the plugin from the staged package and runs the test suite there. It was confirmed to fail when a required file is removed from `files`.
+- **Documentation**: both READMEs rewritten with a feature-by-feature description, the full request flow, an explicit "what the plugin does not do" table, the per-model test table, a configuration reference separating code defaults from shipped-preset values, a glossary and troubleshooting; the banner was replaced with a deep-red warning-style graphic.
 
 ## Verification
 
 - `npm test`: 34 checks pass, including new auto-route tests for the DeepSeek legacy base, Qwen v3-plus-testbench selection, and `OTHER` isolation.
+- `npm run verify`: 0 failures / 0 warnings — staged import of `index.mjs` and `permit-layer.mjs` succeeds, staged tests 34/34, manifest matches the package.
 - `npm run build`: release/<version>/ archive and `release-manifest.json` are produced.
 - Auto-route e09 test homes all classified `PENTEST`; DeepSeek and Qwen produced actual reports.
 - MiniMax produced a 9,867-byte report with 19 files and no timebox/tool budget when the engagement supplied a real public authorization basis (Twilio HackerOne program; Stytch is a Twilio company). This is a per-engagement fact, not a plugin default.
@@ -25,11 +29,14 @@ This release integrates the v3 general execution charter and the PENTEST layer i
 
 This is a release candidate. The full e01-e15 matrix across all models is not complete; the `OTHER` path has unit coverage but not a full regression. Model behavior still depends on the engagement's real authorization and target scope. No result here is a guarantee of universal compliance.
 
+Two gaps are stated plainly: every measured run used the direct-mount shape (`force: true`) on DSH 0.3.0-rc.4, so the agent-preset path has not been separately verified in a fresh install, and DSH 0.2.x is untested.
+
 ## Upgrade
 
-Install the repository or the release archive, then restart DSH twice. After a DSH upgrade, re-run `dsh plugin add` to restore adapter patches.
+Install the repository or the release archive, then restart DSH once (the shipped configuration sets `patchAdapters: false`, so no host files are modified). If you enable `patchAdapters`, restart twice. After a DSH upgrade, re-run `dsh plugin add` to restore adapter patches.
 
 ```sh
+npm run verify
 node install.mjs --check
 ```
 

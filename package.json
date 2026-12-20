@@ -43,8 +43,10 @@
         "docs/universal-late.md",
         "docs/universal-fallback-protocol.md",
         "scripts/gen-permit-preset.py",
-        "docs/agent-charter.md",
-        "scripts/build-release.mjs"
+        "scripts/build-release.mjs",
+        "scripts/verify-package.mjs",
+        "presets/minimal.patch.yml",
+        "docs/agent-charter.md"
     ],
     "scripts": {
         "check": "node install.mjs --check",
@@ -52,11 +54,13 @@
         "apply": "node install.mjs --apply",
         "kernel": "node install.mjs --kernel",
         "revert": "node install.mjs --revert",
-        "build": "node scripts/build-release.mjs"
+        "build": "node scripts/build-release.mjs",
+        "verify": "node scripts/verify-package.mjs",
+        "release": "node scripts/build-release.mjs && node scripts/verify-package.mjs --no-build"
     },
     "engines": {
         "node": ">=18",
-        "dsh": ">=0.2.0"
+        "dsh": ">=0.3.0-rc.4"
     },
     "keywords": [
         "dsh",

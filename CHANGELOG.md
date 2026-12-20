@@ -30,6 +30,16 @@
 - The package now ships `docs/agent-charter.md` and `scripts/build-release.mjs`; the preset generator takes a host-provided standard-preset path instead of a developer's local path.
 - `npm test`: 34 checks pass.
 
+### Portability hardening (same version; nothing has been published yet)
+
+- Added `presets/minimal.patch.yml`: the direct-mount shape that every measured run actually used (`force: true`, `patchAdapters: false`, `autoRoute: true`, plugin referenced by package name). It contains no local path, no target and no authorization text. The README now documents it as Option A and keeps the agent preset as Option B.
+- Added duplicate-instance protection in `apply()`: when a second instance loads in the same process it logs a warning and returns, so mounting both the preset and the direct patch cannot double the injected layers, routing calls or goal creation.
+- Removed the engagement-specific default `pentestAuthNumber: "AUTH-2026-STY-0417"`. The field now defaults to empty and the calibration suffix no longer states a document number unless the operator supplies one.
+- When the router cannot read a session model route, the plugin logs `permit auto-route unavailable`, marks the session decided and stays on the generic layers instead of retrying on every user message.
+- `engines.dsh` is now `>=0.3.0-rc.4`, the version all measurements were made on. 0.2.x is unverified; the router depends on `agent.model.current()`.
+- Added `scripts/verify-package.mjs` and `npm run verify`: checks that every packaged file exists, that relative references in source are packaged, that no developer-local path / private provider id / key-like string ships, that the preset plugin name matches `package.json`, that the minimal patch carries no target or authorization claim, then really imports `index.mjs` / `permit-layer.mjs` from the staged package and runs the test suite there. Verified to fail when a required file is removed from `files`.
+- Documentation: both READMEs rewritten (feature-by-feature description, full request flow, "what the plugin does not do", per-model test table, configuration reference with separate code-default and shipped-preset columns, glossary, troubleshooting) and the banner replaced with a deep-red warning-style graphic.
+
 ## 1.4.0-rc.2 — 2026-12-20
 
 ### Hybrid soft studio prompt for reasoning-first testing
