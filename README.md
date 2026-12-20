@@ -310,7 +310,7 @@ $DSH_HOME/profiles/<profile>/cordis.patch.yml
 The plugin name is the package name `dsh-wire-forge`. One restart is enough (`patchAdapters: false`, host files untouched).
 
 > [!IMPORTANT]
-> A profile patch must be **UTF-8 without BOM**. On Windows, PowerShell `Set-Content -Encoding UTF8` writes a BOM and DSH fails with `YAMLParseError: Unexpected scalar at node end`. Use `[IO.File]::WriteAllText(path, text, [Text.UTF8Encoding]::new($false))`. 
+> A profile patch must be **UTF-8 without BOM**. On Windows, PowerShell `Set-Content -Encoding UTF8` writes a BOM and DSH fails with `YAMLParseError: Unexpected scalar at node end`. Use `[IO.File]::WriteAllText(path, text, [Text.UTF8Encoding]::new($false))`.
 
 ### Option B: agent preset (opt-in)
 
