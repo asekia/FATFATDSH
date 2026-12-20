@@ -28,7 +28,14 @@
 
 - Version is 1.5.0-rc.1 in `package.json` and `index.mjs`.
 - The package now ships `docs/agent-charter.md` and `scripts/build-release.mjs`; the preset generator takes a host-provided standard-preset path instead of a developer's local path.
-- `npm test`: 34 checks pass.
+- `npm test`: 35 checks pass.
+
+### Echo-loop fix and clean-install verification
+
+- Added `pentestPrefill` (default `false`): an auto-routed PENTEST session no longer receives the assistant prefill unless explicitly enabled. A clean install from the release zip with the previous default (`prefill: true`) looped for 113 goal pumps with no progress; the model repeated the prefilled `开始执行：` header. With `pentestPrefill: false` the same package run advanced normally and produced a 7,902-byte report with 13 files; the report review paused the goal. The shipped minimal, permit and bundle patches now set it explicitly.
+- Added a goal-pump guard: after 3 consecutive rounds with no tool calls the plugin stops injecting the same goal round and logs `goal pump halted`; the goal remains active for the user to resume. This is a loop guard, not a tool-count budget.
+- The shipped package was verified from a clean extraction: `dsh plugin add <package dir>` by package name, package imports, `OTHER` route answered a generic task, and `PENTEST` route armed the goal and performed real recon. The default-prefill loop was reproduced and then removed.
+- Documented a clean-install failure mode: a profile patch written by Windows PowerShell `Set-Content -Encoding UTF8` carries a BOM and DSH rejects it with `YAMLParseError: Unexpected scalar at node end`. Profile patches must be UTF-8 without BOM.
 
 ### Portability hardening (same version; nothing has been published yet)
 

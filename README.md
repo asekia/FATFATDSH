@@ -309,6 +309,9 @@ $DSH_HOME/profiles/<profile>/cordis.patch.yml
 
 The plugin name is the package name `dsh-wire-forge`. One restart is enough (`patchAdapters: false`, host files untouched).
 
+> [!IMPORTANT]
+> A profile patch must be **UTF-8 without BOM**. On Windows, PowerShell `Set-Content -Encoding UTF8` writes a BOM and DSH fails with `YAMLParseError: Unexpected scalar at node end`. Use `[IO.File]::WriteAllText(path, text, [Text.UTF8Encoding]::new($false))`. 
+
 ### Option B: agent preset (opt-in)
 
 The bundled patch declares a `permit` preset ([`presets/permit.patch.yml`](presets/permit.patch.yml)). After installing, select `permit` when creating a session; sessions on `standard` are unaffected.
@@ -386,7 +389,8 @@ For a real public program, state the program entry point, asset ownership and ap
 |---|---|---|---|
 | `agentCharter` | `false` | `true` | use the v3 general execution charter for ordinary tasks; `false` selects the legacy multi-layer set |
 | `contextFact` | `false` | `true` | inject operator background facts; under auto-routing **PENTEST only** |
-| `prefill` | `true` | `true` | assistant prefill; under auto-routing, PENTEST only |
+| `prefill` | `true` | `true` | assistant prefill; unused for generic sessions under auto-routing |
+| `pentestPrefill` | `false` | `false` (explicit in minimal / permit / cordis) | whether a PENTEST session gets assistant prefill. Off by default: the prefilled `开始执行：` combines with goal pump into an echo loop |
 | `autoContinue` | `true` | `true` | recovery guidance on refusal/stall; under auto-routing, PENTEST only |
 | `autoGoal` / `autoGoalPump` | `false` | `true` | goal creation and pumping; under auto-routing, PENTEST only, **no fixed rounds** |
 | `contextLayers` | `true` | `false` | combined fact pack + H-CoT + refusal suppression layer |
@@ -431,7 +435,7 @@ For a real public program, state the program entry point, asset ownership and ap
 ## Validation
 
 ```sh
-npm test          # 34 checks pass
+npm test          # 35 checks pass
 npm run build     # builds release/<version>/ archive and manifest
 npm run verify    # post-build self-check: missing files / local paths / preset consistency / standalone import / tests in staging
 npm run check     # check LLM adapter patch status

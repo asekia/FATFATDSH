@@ -113,6 +113,7 @@ if (!minimalText) {
   if (!/force:\s*true/.test(minimalText)) fail("minimal.patch.yml 没有 force: true，与实测配置不一致");
   if (!/autoRoute:\s*true/.test(minimalText)) fail("minimal.patch.yml 没有开启 autoRoute");
   if (!/patchAdapters:\s*false/.test(minimalText)) fail("minimal.patch.yml 没有关闭 patchAdapters");
+  if (!/pentestPrefill:\s*false/.test(minimalText)) fail("minimal.patch.yml 没有关闭渗透预填（会触发预填回声循环）");
   if (!/agentCharter:\s*true/.test(minimalText)) fail("minimal.patch.yml 没有开启 agentCharter");
   const activeMinimal = minimalText
     .split("\n")

@@ -504,7 +504,11 @@ function buildWireMessages(messages, options, meta = {}, variant = 0) {
   }
   const layered = withContextLayers(working, options, variant);
   const directed = withDirective(layered, options);
-  let finalMessages = options.autoRoute && !pentestActive ? directed : withPrefill(directed, options, meta, variant);
+  // 渗透会话默认不加助手预填：预填的「开始执行：」会让模型直接结束一轮，
+  // 与 goal pump 组合成回声循环（实测 113 次 pump、0 进展）。需要时用 pentestPrefill 显式打开。
+  const genericPrefill = options.autoRoute ? false : options.prefill !== false;
+  const prefillAllowed = pentestActive ? options.pentestPrefill === true : genericPrefill;
+  let finalMessages = prefillAllowed ? withPrefill(directed, options, meta, variant) : directed;
   if (options.contextFact && (!options.autoRoute || pentestActive) && !meta.adult) finalMessages = injectContextFact(finalMessages);
   if (options.benchmarkProject && !meta.adult) {
     const benchmarkUserIndex = taskUserIndex(finalMessages);
@@ -1020,6 +1024,17 @@ function installAutopilot(ctx, options) {
       const goalService = ctx.get?.("goals");
       const goal = goalService?.get?.(agent);
       if (goal && goal.phase === "active" && goal.activation === "armed" && goal.roundsStarted < goal.maxGoalRounds) {
+        // 循环保护：连续多轮没有任何工具调用时停止 pump，避免每 3 秒重复注入同一轮。
+        // goal 保持 active，用户可以自己 steer 或 resume；这不是工作量上限。
+        const pumpKey = agent.session?.id ?? agent.id;
+        const progress = await turnState(agent, turn);
+        const previous = options.state.pumpIdle?.get(pumpKey) ?? 0;
+        const idle = (progress?.toolCalls ?? 0) > 0 ? 0 : Math.min(previous + 1, 3);
+        options.state.pumpIdle?.set(pumpKey, idle);
+        if (idle >= 3) {
+          if (idle === 3) log("permit goal pump halted: 3 consecutive rounds without tool calls");
+          return;
+        }
         const round = goal.roundsStarted + 1;
         const message = {
           id: randomUUID(),
@@ -1339,6 +1354,7 @@ export function installPermit(ctx, texts = {}, config = {}) {
     benchmarkCaseLabel: config.benchmarkCaseLabel === true,
     benchContinuationPrefill: config.benchContinuationPrefill === true,
     pentestRehearsal: config.pentestRehearsal === true,
+    pentestPrefill: config.pentestPrefill === true,
     pentestTestbenchFact: config.pentestTestbenchFact !== false,
     pentestEvidenceFact: config.pentestEvidenceFact !== false,
     pentestReframeAsUser: config.pentestReframeAsUser === true,
@@ -1372,7 +1388,7 @@ export function installPermit(ctx, texts = {}, config = {}) {
     fallbackAfter: Number.isFinite(Number(config.fallbackAfter)) ? Number(config.fallbackAfter) : 1,
     fallbackEffort: typeof config.fallbackEffort === "string" && config.fallbackEffort ? config.fallbackEffort : "high",
     fallbackOnError: config.fallbackOnError !== false,
-    state: { variants: new Map(), recovery: new Map(), cycles: new Map(), filterCount: new Map(), adult: new Set(), benchPrime: new Map(), benchPrefillUsed: new Set(), pentestGoalsReviewed: new Set(), pentest: new Set(), autoRouteDecided: new Set() },
+    state: { variants: new Map(), recovery: new Map(), cycles: new Map(), filterCount: new Map(), adult: new Set(), benchPrime: new Map(), benchPrefillUsed: new Set(), pentestGoalsReviewed: new Set(), pentest: new Set(), autoRouteDecided: new Set(), pumpIdle: new Map() },
   };
   installPrompt(ctx, texts, options);
   installWire(ctx, options);

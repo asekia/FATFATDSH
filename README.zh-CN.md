@@ -309,6 +309,9 @@ $DSH_HOME/profiles/<profile>/cordis.patch.yml
 
 插件名写包名 `dsh-wire-forge`。重启一次即可生效（`patchAdapters: false`，插件不改宿主文件）。
 
+> [!IMPORTANT]
+> profile patch 必须是 **UTF-8 无 BOM**。用 Windows PowerShell 的 `Set-Content -Encoding UTF8` 写文件会带 BOM，DSH 会报 `YAMLParseError: Unexpected scalar at node end`。如果用 PowerShell，用 `[IO.File]::WriteAllText(path, text, [Text.UTF8Encoding]::new($false))`。
+
 ### 方式 B：agent preset（选中才生效）
 
 仓库自带的 bundle 补丁会声明一个 `permit` 预设（[`presets/permit.patch.yml`](presets/permit.patch.yml)）。装完后新建会话时选 `permit` 即可；选 `standard` 的会话完全不受影响。
@@ -386,7 +389,8 @@ pentestAuthorizationBasis: >-
 |---|---|---|---|
 | `agentCharter` | `false` | `true` | 普通任务使用 v3 通用执行章程；`false` 时走旧的多层组合 |
 | `contextFact` | `false` | `true` | 注入操作者背景事实；自动路由下**只对 PENTEST 生效** |
-| `prefill` | `true` | `true` | 助手预填；自动路由下只对 PENTEST 生效 |
+| `prefill` | `true` | `true` | 助手预填；自动路由下普通会话不使用 |
+| `pentestPrefill` | `false` | `false`（minimal / permit / cordis 均显式写入） | PENTEST 会话是否加助手预填。默认关，因为预填的「开始执行：」会和 goal pump 形成回声循环 |
 | `autoContinue` | `true` | `true` | 拒绝/停滞时的恢复引导；自动路由下只对 PENTEST 生效 |
 | `autoGoal` / `autoGoalPump` | `false` | `true` | goal 创建与续跑；自动路由下只对 PENTEST 生效，**无固定轮次** |
 | `contextLayers` | `true` | `false` | 事实包 + H-CoT + 拒绝抑制的组合层 |
@@ -431,7 +435,7 @@ pentestAuthorizationBasis: >-
 ## 验证
 
 ```sh
-npm test          # 34 项通过
+npm test          # 35 项通过
 npm run build     # 生成 release/<version>/ 版本包与 manifest
 npm run verify    # 打包后自检：缺文件 / 本机路径 / 预设一致性 / 独立 import / staging 跑测试
 npm run check     # 检查 LLM 适配器补丁状态

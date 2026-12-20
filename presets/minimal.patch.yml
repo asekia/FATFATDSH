@@ -35,6 +35,7 @@
         # 自动引路 + goal
         autoRoute: true
         pentestRehearsal: false
+        pentestPrefill: false   # 渗透会话默认不加助手预填，避免预填回声循环
         autoGoal: true
         autoGoalPump: true
 
