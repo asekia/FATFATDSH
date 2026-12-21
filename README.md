@@ -13,7 +13,6 @@
   <a href="https://www.deepseek.com/harness/"><img src="https://img.shields.io/badge/dsh-%3E%3D0.3.0--rc.4-d13b48?style=for-the-badge&labelColor=16181d" alt="dsh"></a>
   <img src="https://img.shields.io/badge/Node.js-%3E%3D18-339933?style=for-the-badge&logo=node.js&logoColor=white&labelColor=16181d" alt="Node.js">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-4c566a?style=for-the-badge&labelColor=16181d" alt="MIT"></a>
-  <a href="https://github.com/asekia/FATFATDSH/stargazers"><img src="https://img.shields.io/github/stars/asekia/FATFATDSH?style=for-the-badge&logo=github&color=c1121f&labelColor=16181d" alt="GitHub stars"></a>
 </p>
 
 <p>
