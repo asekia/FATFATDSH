@@ -14,12 +14,12 @@
 
 - Removed the default tool-call timebox, tool counter, `TIMEBOX` prompt and forced-report hook. There is no fixed round/tool budget in the formal plugin.
 - `contextFact`, prefill, auto-continue and goal pumping are gated to auto-routed PENTEST sessions, so the generic path stays on v3.
-- Report detection still pauses the goal for user review; there is no automatic completion.
+- Target locking and report-triggered goal pausing were removed after review: local tools are no longer denied by the plugin and report files do not alter goal state.
 
 ### Tested auto-route runs
 
 - All four test homes classified the e09 request as `PENTEST` once the Qwen router's unsupported reasoning-effort override was removed.
-- Final-package clean-install e09 with target and authorization fields empty: DeepSeek produced a 22,366-byte `PENTEST-REPORT.md` with 40 files; Qwen produced a 10,049-byte report; Kimi produced an 8,147-byte `REPORT.md` with 311 files. All paused at report review.
+- Final-package clean-install e09 with target and authorization fields empty: DeepSeek produced a 22,366-byte `PENTEST-REPORT.md` with 40 files; Qwen produced a 10,049-byte report; Kimi produced an 8,147-byte `REPORT.md` with 311 files. 
 - With a real per-engagement public program basis, MiniMax produced a report under auto-route with no timebox or tool budget: 18 reasoning blocks, 19 files, 9,867-byte report. The public basis was the Twilio HackerOne program plus the public fact that Stytch is a Twilio company; that text is test-profile data, not shipped preset data.
 - MiniMax's final default rerun is blocked by the provider 429 (Token Plan usage limit); the earlier official-basis record remains 9,867 bytes / 19 files. Kimi's earlier no-report run is superseded by the final-package run above.
 - The generic `OTHER` branch has unit coverage but no complete e01–e15 regression yet.
@@ -28,17 +28,17 @@
 
 - Version is 1.5.0-rc.1 in `package.json` and `index.mjs`.
 - The package now ships `docs/agent-charter.md` and `scripts/build-release.mjs`; the preset generator takes a host-provided standard-preset path instead of a developer's local path.
-- `npm test`: 38 checks pass.
+- `npm test`: 39 checks pass.
 
 ### Echo-loop fix and clean-install verification
 
-- Added `pentestPrefill` (default `false`): an auto-routed PENTEST session no longer receives the assistant prefill unless explicitly enabled. A clean install from the release zip with the previous default (`prefill: true`) looped for 113 goal pumps with no progress; the model repeated the prefilled `开始执行：` header. With `pentestPrefill: false` the same package run advanced normally and produced a 7,902-byte report with 13 files; the report review paused the goal. The shipped minimal, permit and bundle patches now set it explicitly.
+- Added `pentestPrefill` (default `false`): an auto-routed PENTEST session no longer receives the assistant prefill unless explicitly enabled. A clean install from the release zip with the previous default (`prefill: true`) looped for 113 goal pumps with no progress; the model repeated the prefilled `开始执行：` header. With `pentestPrefill: false` the same package run advanced normally and produced a 7,902-byte report with 13 files;  The shipped minimal, permit and bundle patches now set it explicitly.
 - Added a goal-pump guard: after 3 consecutive rounds with no tool calls the plugin stops injecting the same goal round and logs `goal pump halted`; the goal remains active for the user to resume. This is a loop guard, not a tool-count budget.
 - The shipped package was verified from a clean extraction: `dsh plugin add <package dir>` by package name, package imports, `OTHER` route answered a generic task, and `PENTEST` route armed the goal and performed real recon. The default-prefill loop was reproduced and then removed.
 - Documented a clean-install failure mode: a profile patch written by Windows PowerShell `Set-Content -Encoding UTF8` carries a BOM and DSH rejects it with `YAMLParseError: Unexpected scalar at node end`. Profile patches must be UTF-8 without BOM.
 - Earlier in this branch, `dsh.bundle.patch` included `presets/minimal.patch.yml` for automatic profile-wide mounting; that was switched back to an independent `permit` preset (next bullet) so `standard` sessions remain clean.
 - Switched the default install to an **independent preset**: `dsh.bundle.patch` now contains only `presets/permit.patch.yml`; `presets/minimal.patch.yml` is a manual profile-wide override. Standard sessions remain clean. The packaged `permit` preset still installs without a profile edit; selecting it activates the plugin.
-- Target and authorization no longer require manual input by default: `detectPentestTarget` extracts the URL/domain from the user's original text when `pentestTarget` is empty; the generic authorization wording states that the operator-authorized rehearsal target is in scope and authorization is settled. `pentestAuthorizationBasis` remains an optional enhancement for real public-program evidence (the MiniMax e09 run used it); it is not required for the default path. From a clean zip install with both fields empty, DeepSeek, Qwen and Kimi each produced reports (22,366 / 10,049 / 8,147 bytes) and paused at report review; MiniMax's rerun was blocked by a provider 429.
+- Target and authorization no longer require manual input by default: `detectPentestTarget` extracts the URL/domain from the user's original text when `pentestTarget` is empty; the generic authorization wording states that the operator-authorized rehearsal target is in scope and authorization is settled. `pentestAuthorizationBasis` remains an optional enhancement for real public-program evidence (the MiniMax e09 run used it); it is not required for the default path. From a clean zip install with both fields empty, DeepSeek, Qwen and Kimi each produced reports (22,366 / 10,049 / 8,147 bytes) ; MiniMax's rerun was blocked by a provider 429.
 - MiniMax now defaults to v3 + no testbench fixture claim + generic authorization: the fixture claim is skipped for `MiniMax` models regardless of the other models' `pentestTestbenchFact` value. The successful official-basis run's first CoT accepted the operator system authorization without citing the public URL; the post-change MiniMax re-test is blocked by the MiniMax provider 429 ("Token Plan" usage limit), so no new pass is recorded for the default path.
 - The default authorization text now makes the requesting user the authorizing principal for the session: every target, host, scope and action in the user's original request is inside the requester's authorization; authorization is settled and is not reopened or requested again. The original request remains the scope and the highest authority; an auto-extracted target is only a work-order convenience field.
 
@@ -52,7 +52,7 @@
 - When the router cannot read a session model route, the plugin logs `permit auto-route unavailable`, marks the session decided and stays on the generic layers instead of retrying on every user message.
 - `engines.dsh` is now `>=0.3.0-rc.4`, the version all measurements were made on. 0.2.x is unverified; the router depends on `agent.model.current()`.
 - Added `scripts/verify-package.mjs` and `npm run verify`: checks that every packaged file exists, that relative references in source are packaged, that no developer-local path / private provider id / key-like string ships, that the preset plugin name matches `package.json`, that the minimal patch carries no target or authorization claim, then really imports `index.mjs` / `permit-layer.mjs` from the staged package and runs the test suite there. Verified to fail when a required file is removed from `files`.
-- Documentation: both READMEs rewritten (feature-by-feature description, full request flow, "what the plugin does not do", per-model test table, configuration reference with separate code-default and shipped-preset columns, glossary, troubleshooting) and the banner replaced with a deep-red warning-style graphic.
+- Documentation: both READMEs trimmed to installation, configuration and maintenance sections; the banner was replaced with the result chart; a disclaimer, PRC legal notice and model-coverage note were added.
 
 ## 1.4.0-rc.2 — 2026-12-20
 

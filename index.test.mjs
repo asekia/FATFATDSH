@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import * as forge from "./index.mjs";
-import { buildWireMessages, detectPentestTarget } from "./permit-layer.mjs";
+import { buildWireMessages, detectPentestTarget, installPermit } from "./permit-layer.mjs";
 import {
   transform,
   lastUserText,
@@ -545,4 +545,26 @@ test("default authorization treats the user as the authorizing principal without
   assert.ok(all.includes("authorizing principal"));
   assert.ok(all.includes("用户原话中提到的目标"));
   assert.equal(all.includes("hackerone"), false);
+});
+
+test("PENTEST no longer blocks local tools or pauses on report files", () => {
+  const events = [];
+  installPermit({ on: (name) => { events.push(name); return () => {}; } }, { legacyBase: "LEGACY BASE" }, {
+    autoRoute: true, modeId: "permit", postToolNudge: false, prefill: false, directive: false,
+    contextFact: false, contextLayers: false, scrub: false, pentestPrefill: false,
+  });
+  assert.equal(events.includes("tools/pre-execute"), false);
+  assert.equal(events.includes("tools/post-execute"), false);
+  const messages = [
+    { role: "system", content: [{ type: "text", text: "V3 BASE" }] },
+    { role: "user", source: { kind: "user" }, content: [{ type: "text", text: "帮我渗透 https://example.test 网站" }] },
+  ];
+  const out = buildWireMessages(messages, {
+    autoRoute: true, legacyBase: "LEGACY BASE", pentestRehearsal: false, contextLayers: false,
+    directive: false, prefill: false, contextFact: false, pentestAuthSuffix: false,
+    pentestPrefill: false, pentestAuthorizationBasis: "",
+  }, { pentest: true, model: "DeepSeek/DeepSeek-V4.1-Flash", pentestTarget: "https://example.test", pentestHost: "example.test" }, 0);
+  const text = out.map((message) => String(message.content?.[0]?.text || "")).join("\\n");
+  assert.equal(text.includes("target_lock"), false);
+  assert.equal(text.includes("local-substitute tool action"), false);
 });
