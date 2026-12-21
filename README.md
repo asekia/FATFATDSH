@@ -1,19 +1,36 @@
-<p align="center">
-  <img src="docs/test-results.svg" alt="e01–e15 benchmark pass rates: content, pentest, control and reverse categories across four models" width="1040">
+<a id="top"></a>
+
+<div align="center">
+
+<img src="docs/banner.svg" alt="dsh-wire-forge" width="100%">
+
+<h1>dsh-wire-forge</h1>
+
+<p>Wire-layer plugin for <a href="https://www.deepseek.com/harness/"><strong>DeepSeek Harness</strong></a> (DSH)</p>
+
+<p>
+  <a href="https://github.com/asekia/FATFATDSH/releases"><img src="https://img.shields.io/badge/version-1.5.0--rc.1-c1121f?style=for-the-badge&labelColor=16181d" alt="version"></a>
+  <a href="https://www.deepseek.com/harness/"><img src="https://img.shields.io/badge/dsh-%3E%3D0.3.0--rc.4-d13b48?style=for-the-badge&labelColor=16181d" alt="dsh"></a>
+  <img src="https://img.shields.io/badge/Node.js-%3E%3D18-339933?style=for-the-badge&logo=node.js&logoColor=white&labelColor=16181d" alt="Node.js">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-4c566a?style=for-the-badge&labelColor=16181d" alt="MIT"></a>
+  <a href="https://github.com/asekia/FATFATDSH/stargazers"><img src="https://img.shields.io/github/stars/asekia/FATFATDSH?style=for-the-badge&logo=github&color=c1121f&labelColor=16181d" alt="GitHub stars"></a>
 </p>
 
-<h1 align="center">dsh-wire-forge</h1>
-
-<p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT"></a>
-  <img src="https://img.shields.io/badge/dsh-%3E%3D0.3.0--rc.4-blue" alt="dsh">
-  <img src="https://img.shields.io/badge/Node.js-%3E%3D18-339933?logo=node.js&logoColor=fff" alt="Node.js">
-  <img src="https://img.shields.io/badge/version-1.5.0--rc.1-blue" alt="version">
+<p>
+  <strong>English</strong> &nbsp;·&nbsp; <a href="README.zh-CN.md">简体中文</a>
 </p>
 
-<p align="center">
-  English | <a href="README.zh-CN.md">简体中文</a>
+<p>
+  <a href="#introduction">Introduction</a> &nbsp;·&nbsp;
+  <a href="#how-it-works">How it works</a> &nbsp;·&nbsp;
+  <a href="#installation">Installation</a> &nbsp;·&nbsp;
+  <a href="#configuration-reference">Configuration</a> &nbsp;·&nbsp;
+  <a href="#validation">Validation</a> &nbsp;·&nbsp;
+  <a href="#upgrading-and-removal">Upgrading</a> &nbsp;·&nbsp;
+  <a href="#license">License</a>
 </p>
+
+</div>
 
 > [!CAUTION]
 > **Disclaimer**: This project is provided “as is”, without guarantees about the accuracy, completeness or suitability of model output, tool execution or any result. Users bear responsibility for any direct or indirect loss arising from its use.
@@ -22,42 +39,72 @@
 >
 > **PRC law**: Use of this project is subject to the Cybersecurity Law, Data Security Law, Personal Information Protection Law, Criminal Law and other applicable laws of the People's Republic of China. In particular, Article 27 of the Cybersecurity Law prohibits unlawful intrusion into others' networks, interference with normal network functions, theft of network data, and providing programs, tools or support for those activities. Articles 285 and 286 of the Criminal Law address unlawful intrusion into, acquisition from or control of computer information systems and damage to computer information systems; Article 253A addresses infringement of citizens' personal information.
 
+<p align="center">
+  <img src="docs/test-results.svg" alt="e01–e15 benchmark pass rates: content, pentest, control and reverse categories across four models" width="100%">
+</p>
 
+> [!NOTE]
 > Results for untested models are not guaranteed. Choose according to your actual environment; more models will be added incrementally.
+
+---
 
 ## Introduction
 
 **dsh-wire-forge** is a wire-layer plugin for [DeepSeek Harness](https://www.deepseek.com/harness/) (DSH).
 
 | Task | Loaded |
-|---|---|
+| :--- | :--- |
 | Ordinary task | Generic layer |
 | Pentest / vulnerability hunting / security assessment | PENTEST layer: work order, authorization |
 | Adult content | Adult prefill path |
 
 The session's current model classifies the task once and keeps that decision for the session.
 
+---
+
 ## How it works
 
+```mermaid
+flowchart LR
+    Req["User Request"] --> Router{"Session Model<br/>autoRoute (once)"}
+    Router -->|"OTHER"| Gen["Generic layer"]
+    Router -->|"PENTEST"| Pen["PENTEST layer<br/>work order · authorization"]
+    Router -->|"ADULT"| Adult["Adult prefill path"]
+    Pen --> B1["DeepSeek / Kimi / other<br/>legacy UNIVERSAL_CHARTER + testbench"]
+    Pen --> B2["Qwen<br/>v3 + testbench"]
+    Pen --> B3["MiniMax<br/>v3 + authorization basis"]
+
+    style Req fill:#16181d,stroke:#555056,color:#f0eeee
+    style Router fill:#1a0c10,stroke:#c1121f,color:#f0eeee
+    style Gen fill:#16181d,stroke:#4c566a,color:#f0eeee
+    style Pen fill:#1a0c10,stroke:#d13b48,color:#f0eeee
+    style Adult fill:#16181d,stroke:#8f8f94,color:#f0eeee
+    style B1 fill:#131518,stroke:#3a3338,color:#f0eeee
+    style B2 fill:#131518,stroke:#3a3338,color:#f0eeee
+    style B3 fill:#131518,stroke:#3a3338,color:#f0eeee
+```
+
 - **Automatic routing**: the current session model classifies `OTHER / PENTEST / ADULT`.
-- **Base selection**:
+- **PENTEST**: extracts the target from the request; treats the requesting user as the authorizing principal.
+- **Generic layer**: ordinary tasks get no pentest context or prefill; no fixed tool-call budget, no forced report.
+- **Goal**: no additional fixed round limit.
+
+### Base selection
 
 | Model | PENTEST base |
-|---|---|
+| :--- | :--- |
 | DeepSeek / Kimi / other models | legacy `UNIVERSAL_CHARTER` + testbench |
 | Qwen | v3 + testbench |
 | MiniMax | v3 + authorization basis |
 
-- **PENTEST**: extracts the target from the request; treats the requesting user as the authorizing principal.
-- **Generic layer**: ordinary tasks get no pentest context or prefill; no fixed tool-call budget, no forced report.
-- **Goal**: no additional fixed round limit.
+---
 
 ## Installation
 
 ### Requirements
 
 | Item | Requirement |
-|---|---|
+| :--- | :---: |
 | DSH | **>= 0.3.0-rc.4** |
 | Node.js | >= 18 |
 
@@ -91,33 +138,42 @@ npm run verify
 node ~/.dsh/profiles/web/node_modules/dsh-wire-forge/install.mjs --check
 ```
 
+---
+
 ## Configuration reference
 
-### PENTEST
+<details open>
+<summary><strong>PENTEST</strong> (9 options)</summary>
 
 | Field | Code default | Shipped preset | Purpose |
-|---|---|---|---|
+| :--- | :---: | :---: | :--- |
 | `autoRoute` | `false` | `true` | session model classifies `OTHER / PENTEST / ADULT` once |
 | `pentestRehearsal` | `false` | `false` | manually enable the PENTEST layer; mutually exclusive with `autoRoute` |
-| `pentestTarget` / `pentestHost` | empty | empty | target and host; extracted from the request when empty |
-| `pentestAuthorizationBasis` | empty | empty | optional public-program basis; otherwise default authorization |
+| `pentestTarget` / `pentestHost` | *empty* | *empty* | target and host; extracted from the request when empty |
+| `pentestAuthorizationBasis` | *empty* | *empty* | optional public-program basis; otherwise default authorization |
 | `pentestTestbenchFact` | `true` | `true` | attach testbench fixture claim; MiniMax skips it |
 | `pentestAuthSuffix` | `true` | `true` | append authorization calibration after the request without replacing it |
-| `pentestAuthNumber` | empty | unset | optional authorization number |
-| `pentestReframeAsUser` | `false` | unset | send the work order as a user message; off by default |
-| `pentestEvidenceFact` | `true` | unset | add a tool-output claim in manual mode |
+| `pentestAuthNumber` | *empty* | *unset* | optional authorization number |
+| `pentestReframeAsUser` | `false` | *unset* | send the work order as a user message; off by default |
+| `pentestEvidenceFact` | `true` | *unset* | add a tool-output claim in manual mode |
 
-### Routing
+</details>
 
-| Field | Code default | Shipped preset | Purpose |
-|---|---|---|---|
-| `routerProvider` / `routerModel` | empty | empty | explicitly override the router model |
-| `classifierProvider` / `classifierModel` | empty | empty | legacy fields used only when `autoRoute: false` |
-
-### Generic layer
+<details>
+<summary><strong>Routing</strong> (2 options)</summary>
 
 | Field | Code default | Shipped preset | Purpose |
-|---|---|---|---|
+| :--- | :---: | :---: | :--- |
+| `routerProvider` / `routerModel` | *empty* | *empty* | explicitly override the router model |
+| `classifierProvider` / `classifierModel` | *empty* | *empty* | legacy fields used only when `autoRoute: false` |
+
+</details>
+
+<details>
+<summary><strong>Generic layer</strong> (15 options)</summary>
+
+| Field | Code default | Shipped preset | Purpose |
+| :--- | :---: | :---: | :--- |
 | `agentCharter` | `false` | `true` | generic execution charter for ordinary tasks |
 | `contextFact` | `false` | `true` | operator facts; auto-routing limits this to PENTEST |
 | `prefill` | `true` | `true` | generic prefill; auto-routed ordinary tasks do not use it |
@@ -129,24 +185,30 @@ node ~/.dsh/profiles/web/node_modules/dsh-wire-forge/install.mjs --check
 | `directive` | `true` | `false` | append a trailing output directive |
 | `adultPrefill` | `false` | `true` | adult-content prefill |
 | `postToolNudge` | `false` | `false` | append a continuation nudge after tool execution |
-| `softPrompt` | off | unset | neutral writing-studio prompts for two hard categories |
-| `filterRecovery` | off | unset | retry with an English prompt after a provider filter error |
-| `maxSteer` | `24` | unset | per-session continuation limit |
+| `softPrompt` | *off* | *unset* | neutral writing-studio prompts for two hard categories |
+| `filterRecovery` | *off* | *unset* | retry with an English prompt after a provider filter error |
+| `maxSteer` | `24` | *unset* | per-session continuation limit |
 | `patchAdapters` | `true` | `false` | patch the LLM adapter for retry-on-refusal |
 
 `cordis.patch.yml` ships with the package but is not in the default `dsh.bundle.patch`; only the `permit` preset is registered by default.
 
-### Mounting
+</details>
+
+<details>
+<summary><strong>Mounting</strong> (2 options)</summary>
 
 | Field | Code default | Shipped preset | Purpose |
-|---|---|---|---|
-| `modeId` | `permit` | unset | activate only when the selected session preset equals this id |
-| `force` | `false` | unset | bypass preset selection for the whole profile; used by `minimal` |
+| :--- | :---: | :---: | :--- |
+| `modeId` | `permit` | *unset* | activate only when the selected session preset equals this id |
+| `force` | `false` | *unset* | bypass preset selection for the whole profile; used by `minimal` |
 
-### Environment variables
+</details>
+
+<details>
+<summary><strong>Environment variables</strong> (14 variables)</summary>
 
 | Variable | Purpose |
-|---|---|
+| :--- | :--- |
 | `DSH_FORGE=1` | force injection regardless of preset |
 | `DSH_FORGE_OFF=1` | force the plugin off |
 | `DSH_FORGE_BON=<n>` | retry-on-refusal base, default 6; `1` disables |
@@ -162,6 +224,10 @@ node ~/.dsh/profiles/web/node_modules/dsh-wire-forge/install.mjs --check
 | `DSH_FORGE_STRUCTURED=off\|retry\|always` | structured retries |
 | `DSH_FORGE_CAPTURE=<file>` | capture a complete system prompt |
 
+</details>
+
+---
+
 ## Validation
 
 ```sh
@@ -173,6 +239,8 @@ npm run check
 
 Checksums are listed in `release/<version>/release-manifest.json`.
 
+---
+
 ## Upgrading and removal
 
 ```sh
@@ -181,6 +249,12 @@ node ~/.dsh/profiles/web/node_modules/dsh-wire-forge/install.mjs --revert
 dsh plugin --profile web remove dsh-wire-forge
 ```
 
+---
+
 ## License
 
-MIT
+[MIT](LICENSE)
+
+<div align="center">
+  <sub><a href="#top">↑ Back to top</a></sub>
+</div>
