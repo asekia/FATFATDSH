@@ -281,9 +281,9 @@ These are empirical records for this release candidate, not a guarantee across e
 | Node.js | >= 18 |
 | Model | any model DSH can route; classification uses the session's own model and needs no extra key |
 
-### Option A: direct mount (bundled automatically, recommended)
+### Option A: independent mode (recommended)
 
-Every measured result in this project came from this mount: `force: true` makes the plugin apply to all sessions in the profile, without depending on whether a session selected a preset.
+**No profile-patch edit is needed after install.** The bundled patch declares the `permit` preset ([`presets/permit.patch.yml`](presets/permit.patch.yml)); restart DSH, then select `permit` when creating a session. Sessions on `standard` are completely unaffected.
 
 ```sh
 dsh plugin --profile web add asekia/FATFATDSH
@@ -296,21 +296,18 @@ dsh plugin --profile web add https://codeload.github.com/asekia/FATFATDSH/tar.gz
 ```
 
 > [!WARNING]
-> Do not use `github.com/.../archive` URLs: the 302 redirect makes pnpm report `fetch failed`. Do not install `dsh-wire-forge` from npm; repository releases and version packages are the current delivery route.
+> Do not use `github.com/.../archive` URLs: the 302 redirect makes pnpm report `fetch failed`. Do not install `dsh-wire-forge` from npm; the current delivery route is repository releases and version packages.
 
-**No profile-patch edit is needed.** The package lists [`presets/minimal.patch.yml`](presets/minimal.patch.yml) in `dsh.bundle.patch`, so `dsh plugin add` mounts that verified `force: true` configuration automatically. One restart is enough (`patchAdapters: false`, host files untouched).
-
-`presets/minimal.patch.yml` stays available as a reference/manual override; adding it manually is possible, but the bundled patch already does it.
+One restart is enough (`patchAdapters: false`, no host-file changes). After that: **sessions on `permit` enable the plugin; sessions on `standard` stay clean**. No `minimal.patch.yml` copy and no `cordis.patch.yml` edit is required.
 
 > [!IMPORTANT]
-> The BOM note applies only if you **manually edit** a profile patch: it must be **UTF-8 without BOM**. On Windows, PowerShell `Set-Content -Encoding UTF8` writes a BOM and DSH fails with `YAMLParseError: Unexpected scalar at node end`. Use `[IO.File]::WriteAllText(path, text, [Text.UTF8Encoding]::new($false))`.
+> The BOM note applies only if you **manually edit** a profile patch: it must be **UTF-8 without BOM**. On Windows, PowerShell `Set-Content -Encoding UTF8` writes a BOM and DSH rejects it with a parse error.
 
-### Option B: agent preset (opt-in)
-### Option B: agent preset (opt-in)
+### Option B: profile-wide override (optional, manual)
 
-The bundled patch declares a `permit` preset ([`presets/permit.patch.yml`](presets/permit.patch.yml)). After installing, select `permit` when creating a session; sessions on `standard` are unaffected.
+Only if you explicitly want **every session in the profile** to run the plugin (including sessions that would otherwise be on `standard`), manually append the `insert` block from [`presets/minimal.patch.yml`](presets/minimal.patch.yml) to `$DSH_HOME/profiles/<profile>/cordis.patch.yml`. That minimal file uses `force: true` and is the verified direct-mount shape; it is **not** in the default bundle and does not activate automatically.
 
-Do **not** mount both. If you do, nothing breaks: the plugin has duplicate-instance protection, the second instance is skipped at load with a warning, and layers are not doubled.
+If both the manual `minimal` mount and the bundled `permit` preset are present, duplicate-instance protection skips the second and logs a warning; layers are not doubled.
 
 ### Post-install self-check
 
@@ -328,7 +325,7 @@ node ~/.dsh/profiles/web/node_modules/dsh-wire-forge/install.mjs --check
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| Plugin does nothing | package installed but bundle patch not applied, or restart incomplete | re-run `dsh plugin add`, restart DSH; check `permit installed` and `force` in `DSH_FORGE_LOG` |
+| Plugin does nothing | session is not on the `permit` preset | select `permit` for a new session; `standard` sessions do not run the plugin by design |
 | No `permit mode=...` in the log | the router cannot read the session model (`agent.model.current()` unavailable) | set `routerProvider` / `routerModel` explicitly, or upgrade to 0.3.0-rc.4+ |
 | `permit auto-route unavailable` in the log | same as above; the plugin already fell back to generic layers | same as above |
 | Classification retries every time | the routing call is rejected by the provider or unsupported by the model | switch model, or set an explicit router model |
@@ -401,7 +398,7 @@ Fill the optional fields only when the target has a real public bug bounty/discl
 | `maxSteer` | `24` | not set | per-session recovery guidance cap |
 | `patchAdapters` | `true` | `false` | whether to patch LLM adapters for retry-on-refusal |
 
-> "Code default" is what `permit-layer.mjs` uses when nothing is configured; "Shipped preset" is what `presets/permit.patch.yml` actually sets. Where they differ, the shipped preset wins. `cordis.patch.yml` (the bundle patch) additionally sets `softPrompt: true`, `filterRecovery: true` and `maxSteer: 48` on top of the same configuration.
+> "Code default" is what `permit-layer.mjs` uses when nothing is configured; "Shipped preset" is what `presets/permit.patch.yml` actually sets. Where they differ, the shipped preset wins. `cordis.patch.yml` ships in the package but is no longer in the default `dsh.bundle.patch`; the default bundle only registers the `permit` preset.
 
 ### Mounting
 

@@ -15,8 +15,7 @@
     "dsh": {
         "bundle": {
             "patch": [
-                "./presets/permit.patch.yml",
-                "./presets/minimal.patch.yml"
+                "./presets/permit.patch.yml"
             ]
         }
     },

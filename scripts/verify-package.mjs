@@ -129,8 +129,12 @@ for (const patch of pkg.dsh?.bundle?.patch ?? []) {
   if (!packaged.has(name)) fail(`dsh.bundle.patch 指向未打包文件：${patch}`);
   if (!existsSync(join(root, name))) fail(`dsh.bundle.patch 指向的文件不存在：${patch}`);
 }
-if (!(pkg.dsh?.bundle?.patch ?? []).some((p) => p.replace(/^\.\//, "") === "presets/minimal.patch.yml")) {
-  fail("dsh.bundle.patch 没有包含 presets/minimal.patch.yml；安装后无法自动挂载实测配置");
+const bundlePatches = (pkg.dsh?.bundle?.patch ?? []).map((p) => p.replace(/^\.\//, ""));
+if (!bundlePatches.includes("presets/permit.patch.yml")) {
+  fail("dsh.bundle.patch 没有包含 presets/permit.patch.yml；独立 permit 模式无法被声明");
+}
+if (bundlePatches.includes("presets/minimal.patch.yml")) {
+  fail("dsh.bundle.patch 包含全局 force 的 minimal patch；标准会话会被插件接管，独立模式不成立");
 }
 
 const permitText = textOf.get("permit-layer.mjs") ?? "";

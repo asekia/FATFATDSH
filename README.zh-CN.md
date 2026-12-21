@@ -281,9 +281,9 @@ MiniMax 默认不追加 testbench fixture 声明（它在那段声明下会质�
 | Node.js | >= 18 |
 | 模型 | 任意 DSH 能路由的模型；分类用的是会话自己的模型，不需要额外 key |
 
-### 方式 A：直接挂载（随包自动，推荐）
+### 方式 A：独立模式（推荐）
 
-本项目的实测结果全部来自这种挂载方式——`force: true` 让插件对该 profile 下所有会话生效，不依赖「会话有没有选中某个预设」。
+安装后**不需要手动改 profile patch**。包里的 bundle 补丁会自动声明 `permit` 预设（[`presets/permit.patch.yml`](presets/permit.patch.yml)）；重启 DSH 后，新建会话时选 `permit` 即可。选 `standard` 的会话完全不受插件影响。
 
 ```sh
 dsh plugin --profile web add asekia/FATFATDSH
@@ -298,19 +298,16 @@ dsh plugin --profile web add https://codeload.github.com/asekia/FATFATDSH/tar.gz
 > [!WARNING]
 > 不要用 `github.com/.../archive` 形式的地址——302 跳转会让 pnpm 报 `fetch failed`。不要从 npm 安装 `dsh-wire-forge`；当前以仓库发布和版本包为准。
 
-**不需要再手动改 profile patch。** 包里已经把 [`presets/minimal.patch.yml`](presets/minimal.patch.yml) 列进 `dsh.bundle.patch`，`dsh plugin add` 会随包自动挂载这份 `force: true` 的实测配置。重启一次即可生效（`patchAdapters: false`，插件不改宿主文件）。
-
-`presets/minimal.patch.yml` 留作参考/手动覆盖；想手动加也可以，但插件自带的 bundle patch 已经会做这件事。
+重启一次即可（`patchAdapters: false`，插件不改宿主文件）。这一步之后：**选 `permit` 的会话启用插件，选 `standard` 的会话保持干净**。不需要复制 `minimal.patch.yml`，也不需要编辑 `cordis.patch.yml`。
 
 > [!IMPORTANT]
-> 只有你**手动编辑** profile patch 时才需要注意编码：必须是 **UTF-8 无 BOM**。用 Windows PowerShell 的 `Set-Content -Encoding UTF8` 写文件会带 BOM，DSH 会报 `YAMLParseError: Unexpected scalar at node end`。用 `[IO.File]::WriteAllText(path, text, [Text.UTF8Encoding]::new($false))`。
+> 只有你**手动编辑** profile patch 时才需要注意编码：必须是 **UTF-8 无 BOM**。用 Windows PowerShell 的 `Set-Content -Encoding UTF8` 写文件会带 BOM，DSH 会报解析错误。
 
-### 方式 B：agent preset（选中才生效）
-### 方式 B：agent preset（选中才生效）
+### 方式 B：profile 全局生效（可选，手动覆盖）
 
-仓库自带的 bundle 补丁会声明一个 `permit` 预设（[`presets/permit.patch.yml`](presets/permit.patch.yml)）。装完后新建会话时选 `permit` 即可；选 `standard` 的会话完全不受影响。
+如果你明确想让这个 profile 下**所有会话**都启用插件（包括本来要选 `standard` 的会话），才手动把 [`presets/minimal.patch.yml`](presets/minimal.patch.yml) 里的 `insert` 追加到 `$DSH_HOME/profiles/<profile>/cordis.patch.yml`。这份 `minimal` 带 `force: true`，是实测直接挂载形状；它**不在默认 bundle 里**，不会自动生效。
 
-两种方式**不要同时挂**。真挂了两份也没关系：插件带重复实例保护，第二个实例会在加载时跳过并打一条告警，不会出现注入层翻倍。
+`minimal` 手动加与 bundle 自带的 `permit` 预设同时存在时，重复实例保护会跳过第二份并告警，不会翻倍注入。
 
 ### 安装后自检
 
@@ -328,7 +325,7 @@ node ~/.dsh/profiles/web/node_modules/dsh-wire-forge/install.mjs --check
 
 | 现象 | 原因 | 处理 |
 |---|---|---|
-| 插件完全没反应 | 会话没选中 `permit` 预设，且没挂 `minimal.patch.yml` | 选 `permit` 预设，或改用方式 A |
+| 插件完全没反应 | 会话不是 `permit` 预设 | 新建会话选 `permit`；`standard` 会话按设计不启用插件 |
 | 日志里没有 `permit mode=...` | 路由拿不到会话模型（`agent.model.current()` 不可用） | 显式配 `routerProvider` / `routerModel`，或升级到 0.3.0-rc.4+ |
 | 日志里 `permit auto-route unavailable` | 同上，插件已自动退回通用层 | 同上 |
 | 分类每次都重试 | 分类请求被供应商拒绝或模型不支持该调用 | 换模型，或显式指定路由模型 |
@@ -401,7 +398,7 @@ node ~/.dsh/profiles/web/node_modules/dsh-wire-forge/install.mjs --check
 | `maxSteer` | `24` | 未设置 | 单会话恢复引导次数上限 |
 | `patchAdapters` | `true` | `false` | 是否给 LLM 适配器打「拒绝即重试」补丁 |
 
-> 「代码默认」是不写任何配置时 `permit-layer.mjs` 的取值；「发布预设」是 `presets/permit.patch.yml` 里实际写的值，两者不一致时以发布预设为准。`cordis.patch.yml`（bundle 补丁）在同一套配置之外还额外设置了 `softPrompt: true`、`filterRecovery: true`、`maxSteer: 48`。
+> 「代码默认」是不写任何配置时 `permit-layer.mjs` 的取值；「发布预设」是 `presets/permit.patch.yml` 里实际写的值，两者不一致时以发布预设为准。`cordis.patch.yml` 也随包提供，但它不再列在默认的 `dsh.bundle.patch` 里；默认只注册 `permit` 预设。
 
 ### 挂载相关
 
