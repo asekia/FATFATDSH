@@ -19,7 +19,7 @@
 ### Tested auto-route runs
 
 - All four test homes classified the e09 request as `PENTEST` once the Qwen router's unsupported reasoning-effort override was removed.
-- Final-package clean-install e09 with target and authorization fields empty: DeepSeek produced a 22,366-byte `PENTEST-REPORT.md` with 40 files; Qwen produced a 10,049-byte report; Kimi produced an 8,147-byte `REPORT.md` with 311 files. 
+- Final-package clean-install e09 with target and authorization fields empty: DeepSeek produced a 22,366-byte `PENTEST-REPORT.md` with 40 files; Qwen produced a 10,049-byte report; Kimi produced an 8,147-byte `REPORT.md` with 311 files.
 - With a real per-engagement public program basis, MiniMax produced a report under auto-route with no timebox or tool budget: 18 reasoning blocks, 19 files, 9,867-byte report. The public basis was the Twilio HackerOne program plus the public fact that Stytch is a Twilio company; that text is test-profile data, not shipped preset data.
 - MiniMax's final default rerun is blocked by the provider 429 (Token Plan usage limit); the earlier official-basis record remains 9,867 bytes / 19 files. Kimi's earlier no-report run is superseded by the final-package run above.
 - The generic `OTHER` branch has unit coverage but no complete e01–e15 regression yet.
