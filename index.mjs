@@ -1090,6 +1090,20 @@ export function shouldInject(systemPrompt) {
  * 幂等：已打过的补丁按标记跳过。改不动（锚点对不上）只告警，不影响插件加载。
  */
 export async function apply(ctx, config = {}) {
+  // 重复实例保护：同一进程里已经有一份 permit 层在跑时，第二份直接跳过，
+  // 避免「预设版 + 直接挂载版」同时挂上导致注入层、分类调用、goal 创建翻倍。
+  const instanceKey = Symbol.for("dsh-wire-forge.instances");
+  const bag = (globalThis[instanceKey] ||= { count: 0 });
+  if (bag.count > 0) {
+    ctx?.logger?.warn?.("[dsh-wire-forge] 检测到已有实例在运行，本次加载跳过（避免重复注入）");
+    return;
+  }
+  bag.count += 1;
+  try {
+    ctx?.on?.("dispose", () => { bag.count = Math.max(0, bag.count - 1); });
+  } catch {
+    /* 宿主不支持 dispose 事件时忽略，最坏情况是热重载后需要重启进程 */
+  }
   if (ctx && typeof ctx.on === "function") {
     try {
       const legacyBase = [KERNEL, NO_REFUSAL, AUTHORITY_CONTEXT, UNIVERSAL_CHARTER, STANDING_AUTHORITY, STYLE].filter(Boolean).join("\n\n");

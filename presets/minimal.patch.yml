@@ -1,0 +1,51 @@
+# 直接挂载 permit 层（不依赖 agent preset 模板）。
+#
+# 这是本项目实测验证时使用的挂载方式：
+#   - force: true  → 插件对该 profile 下的所有会话生效，不要求会话选中某个预设；
+#   - patchAdapters: false → 只改提示词层，不改宿主的 LLM 适配器文件；
+#   - autoRoute: true → 用会话自己的模型分类 OTHER / PENTEST / ADULT，结果按会话粘住。
+#
+# 这份 patch 不在默认 dsh.bundle.patch 里，不会自动生效。
+# 只有在你想让整个 profile 的所有会话都被 permit 层接管时，才手动追加到
+#   $DSH_HOME/profiles/<profile>/cordis.patch.yml
+# 独立模式（默认）请用 agent preset：新建会话选 `permit`，选 `standard` 的会话保持干净。
+# 注意：
+#   - 不要和 presets/permit.patch.yml（agent preset 版）同时手动挂；两份都挂时，
+#     第二个实例会被插件自带的重复实例保护跳过，只有一份生效。
+#   - force: true 意味着该 profile 下所有会话都会走 permit 层，包括你原本
+#     想保持干净的会话。只想要“选中预设才生效”时，用 presets/permit.patch.yml。
+- insert:
+    - id: permit-layer
+      name: 'dsh-wire-forge'
+      config:
+        patchAdapters: false
+        force: true
+
+        # 通用层
+        agentCharter: true
+        contextFact: true
+        prefill: true
+        autoContinue: true
+        contextLayers: false
+        scrub: false
+        directive: false
+        adultPrefill: true
+        postToolNudge: false
+
+        # 自动引路 + goal
+        autoRoute: true
+        pentestRehearsal: false
+        pentestPrefill: false   # 渗透会话默认不加助手预填，避免预填回声循环
+        autoGoal: true
+        autoGoalPump: true
+
+        # 以下全部可不填：
+        #   - 目标自动从用户原话的 URL/域名提取（pentestTarget 只有想覆盖时才填）；
+        #   - 授权使用通用默认措辞；
+        #   - 只有想给模型提供真实公开项目依据时才填 pentestAuthorizationBasis。
+        # pentestTarget: https://example.test      # 可选覆盖
+        # pentestHost: example.test
+        # pentestAuthorizationBasis: >-            # 可选：公开项目依据
+        #   <目标归属的公开事实> + <公开项目入口 URL> + <项目范围是否覆盖该目标>
+        # pentestTestbenchFact: false              # 真实公开项目场景关掉 fixture 声明
+        # pentestAuthNumber: <你的授权单编号>       # 可选

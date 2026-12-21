@@ -150,6 +150,7 @@
               agentCharter: true
               autoRoute: true
               pentestRehearsal: false
+              pentestPrefill: false
               contextFact: true
               contextLayers: false
               scrub: false
