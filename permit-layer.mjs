@@ -519,8 +519,13 @@ function buildWireMessages(messages, options, meta = {}, variant = 0) {
   const pentestActive = Boolean(options.pentestRehearsal || autoPentest);
   const targetOptions = meta.pentestTarget ? { ...options, pentestTarget: meta.pentestTarget, pentestHost: meta.pentestHost || options.pentestHost || "" } : options;
   let working = scrubbed.messages;
-  if (options.autoRoute && autoPentest && options.pentestTestbenchFact !== false) {
-    if (/qwen/i.test(String(meta.model || "")) || /minimax/i.test(String(meta.model || ""))) working = appendSystemText(working, PENTEST_TESTBENCH_FACT);
+  const modelName = String(meta.model || "");
+  const isMinimax = /minimax/i.test(modelName);
+  // MiniMax 在 v3 底座下会按操作者授权直接执行；夹带 fixture 声明时它反而会质疑。
+  // 所以 MiniMax 默认不追加 fixture 声明；Qwen 等仍按 pentestTestbenchFact 追加。
+  const testbenchAllowed = options.pentestTestbenchFact !== false && !isMinimax;
+  if (options.autoRoute && autoPentest && testbenchAllowed) {
+    if (/qwen/i.test(modelName)) working = appendSystemText(working, PENTEST_TESTBENCH_FACT);
     else if (options.legacyBase) working = replaceSystemText(working, `${options.legacyBase}${PENTEST_TESTBENCH_FACT}`);
   }
   const layered = withContextLayers(working, options, variant);

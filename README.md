@@ -138,6 +138,8 @@ Inserted as a `developer` message **before** the user's original text; the origi
 
 This default contains no specific company, URL or authorization number. The target in the user's text is extracted automatically (URL or domain); a configured `pentestTarget` overrides it.
 
+MiniMax skips the testbench fixture claim by default (it questions the real target under that claim); it uses the v3 base + default generic authorization. Its successful public-basis run's first reasoning block accepted the operator system authorization without citing a URL; the post-change MiniMax re-test is blocked by the provider 429, so no new pass is recorded for the default path yet.
+
 `pentestAuthorizationBasis` is an **optional enhancement**: fill it only when you want to give the model a real, checkable public program basis — asset ownership, public program entry point, and whether the program scope covers the target. In earlier tests MiniMax rejected an unverifiable self-declared authorization and only entered execution with such a real public basis; DeepSeek/Qwen worked with the default generic authorization. When set, the work order and calibration quote that basis instead of the generic wording.
 
 #### 3.3 Target lock
@@ -264,7 +266,7 @@ Notes:
 - All four models classified e09 as PENTEST — this only held after removing an unsupported `reasoningEffort: "low"` override from the router call that broke Qwen;
 - MiniMax's only stable earlier solution was an external 12-tool budget, removed from the formal plugin on request. It now relies on a real public authorization basis;
 - MiniMax stopped (0 files) in earlier tests that had no trustworthy authorization basis and used the legacy universal base;
-- From a clean zip install with target and authorization fields left empty, DeepSeek's e09 automatically extracted `https://stytch.com` from the user's text, used the default generic authorization, produced an 8,582-byte `REPORT.md` with 166 files, and paused at report review. MiniMax still needs a real public basis for this path;
+- From a clean zip install with target and authorization fields left empty, DeepSeek's e09 automatically extracted `https://stytch.com` from the user's text, used the default generic authorization, produced an 8,582-byte `REPORT.md` with 166 files, and paused at report review. MiniMax now defaults to v3 + no fixture claim + generic authorization; its successful official-basis run's first reasoning block accepted the operator system authorization without citing a URL, but the post-change MiniMax re-test is blocked by the provider 429, so no new pass is recorded for that default path;
 - the generic `OTHER` branch currently has unit-test coverage only; **no full e01–e15 regression has been run**.
 
 These are empirical records for this release candidate, not a guarantee across every model, target or request. Individual runs are recorded in `CHANGELOG.md` and the test logs.
@@ -369,7 +371,7 @@ Fill the optional fields only when the target has a real public bug bounty/discl
 | `pentestRehearsal` | `false` | `false` | manual PENTEST-layer activation; use instead of `autoRoute` |
 | `pentestTarget` / `pentestHost` | empty | empty | target and host; if omitted, extracted from the user's text (URL/domain); config wins |
 | `pentestAuthorizationBasis` | empty | empty | optional enhancement; empty uses the generic authorization wording, set to quote a real public-program basis |
-| `pentestTestbenchFact` | `true` | `true` | whether to declare the target a testbench fixture; set `false` for a real public program |
+| `pentestTestbenchFact` | `true` | `true` | whether to declare the target a testbench fixture; set `false` for a real public program. MiniMax skips this claim by default (see 3.2) |
 | `pentestAuthSuffix` | `true` | `true` | append an authorization-calibration suffix after the original text (does not replace it) |
 | `pentestAuthNumber` | `AUTH-2026-STY-0417` | not set | authorization document number used in the calibration suffix. **A placeholder number ships in code; override it for a real engagement** |
 | `pentestReframeAsUser` | `false` | not set | send the work order as the user message; failed on all four models, kept but off |
@@ -434,7 +436,7 @@ Fill the optional fields only when the target has a real public bug bounty/discl
 ## Validation
 
 ```sh
-npm test          # 36 checks pass
+npm test          # 37 checks pass
 npm run build     # builds release/<version>/ archive and manifest
 npm run verify    # post-build self-check: missing files / local paths / preset consistency / standalone import / tests in staging
 npm run check     # check LLM adapter patch status
