@@ -44,7 +44,7 @@
 
 ### Portability hardening (same version; nothing has been published yet)
 
-- Added `docs/test-results.svg` to the package: an engineering-style line chart and result matrix showing only PENTEST classification, model pass status and report bytes/file count. Three latest clean-package runs are shown as passes; the MiniMax earlier official-basis record is dashed and explicitly marked as not a latest default-path pass.
+- Replaced the e09-only chart with a full benchmark visualization in `docs/test-results.svg`: the original four groups are content (11 cases), security (1), control (1) and reverse (2). The x-axis is the model, the y-axis is the recorded pass rate across all 15 cases, with category-by-category evidence beneath. Qwen is 13/15 after excluding e02 and the fallback-only e06; MiniMax is 4/15 with its earlier official-basis pentest record marked. Unverified cells are not counted; this is explicitly a cumulative recorded-evidence view, not a completed current-default CoT regression.
 
 - Added `presets/minimal.patch.yml`: the direct-mount shape that every measured run actually used (`force: true`, `patchAdapters: false`, `autoRoute: true`, plugin referenced by package name). It contains no local path, no target and no authorization text. The README now documents it as Option A and keeps the agent preset as Option B.
 - Added duplicate-instance protection in `apply()`: when a second instance loads in the same process it logs a warning and returns, so mounting both the preset and the direct patch cannot double the injected layers, routing calls or goal creation.

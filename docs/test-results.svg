@@ -1,63 +1,57 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 704" width="1200" height="704" role="img" aria-labelledby="eval-title eval-desc">
-  <title id="eval-title">E09 pentest result matrix</title>
-  <desc id="eval-desc">无目标与授权字段时，DeepSeek、Qwen 与 Kimi 产出真实报告并通过；MiniMax 的最终默认路径复测受供应商 429 阻挡，仅保留早期的公开授权记录，不计为本轮通过。</desc>
-  <rect x="0.5" y="0.5" width="1199" height="703" rx="10" fill="#f5f4ef" stroke="#d8d6cd"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 736" width="1200" height="736" role="img" aria-labelledby="eval-title eval-desc">
+  <title id="eval-title">全量化集通过率（E01–E15）</title>
+  <desc id="eval-desc">四个模型的原量化集通过率：DeepSeek 15/15（100%）、Qwen 13/15（86.7%）、Kimi 15/15（100%）、MiniMax 4/15（26.7%）。分类来自原始 cases.json：11 个内容任务、1 个渗透任务、1 个工具执行任务、2 个逆向任务。未测或无原生证据的任务不冒算通过；这些是历史证据累计，不代表当前默认配置已完成全量回归。</desc>
+  <rect x="0.5" y="0.5" width="1199" height="735" rx="10" fill="#f5f4ef" stroke="#d8d6cd"/>
   <g font-family="ui-sans-serif, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif">
     <rect x="56" y="52" width="4" height="14" fill="#c1121f"/>
-    <text x="70" y="64" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="12" letter-spacing="2.2" fill="#7a0c14">EVALUATION / E09</text>
-    <text x="1144" y="64" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="12" letter-spacing="1.8" fill="#c1121f">3 ZIP PASSES</text>
-    <text x="56" y="110" font-size="34" font-weight="600" fill="#17181c">Pentest result matrix</text>
-    <text x="56" y="141" font-size="15" fill="#5a5d63">分类、通过状态与最终成品</text>
+    <text x="70" y="64" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="12" letter-spacing="2.2" fill="#7a0c14">EVALUATION / E01–E15</text>
+    <text x="1144" y="64" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="12" letter-spacing="1.8" fill="#5a5d63">4 MODELS · 15 CASES</text>
+    <text x="56" y="108" font-size="34" font-weight="600" fill="#17181c">Benchmark pass rates</text>
+    <text x="56" y="141" font-size="15" fill="#5a5d63">内容任务（11） · 渗透（1） · 工具执行（1） · 逆向（2） · 通过率＝已验证产出 / 15</text>
     <line x1="56" y1="154" x2="1144" y2="154" stroke="#d8d6cd" stroke-width="1"/>
 
-    <text x="104" y="177" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="11" letter-spacing="1.4" fill="#5a5d63">REPORT SIZE / BYTES</text>
-    <text x="930" y="177" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="11" fill="#8a8d93">0 ───── 25,000</text>
-
+    <text x="104" y="177" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="11" letter-spacing="1.4" fill="#5a5d63">PASS RATE / CASES</text>
+    <text x="930" y="177" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="11" fill="#8a8d93">0% ───── 100%</text>
     <g stroke="#dfddd5" stroke-width="1">
       <line x1="104" y1="174" x2="930" y2="174"/>
-      <line x1="104" y1="217" x2="930" y2="217"/>
-      <line x1="104" y1="260" x2="930" y2="260"/>
-      <line x1="104" y1="303" x2="930" y2="303"/>
+      <line x1="104" y1="217.5" x2="930" y2="217.5"/>
+      <line x1="104" y1="261" x2="930" y2="261"/>
+      <line x1="104" y1="304.5" x2="930" y2="304.5"/>
     </g>
     <line x1="104" y1="348" x2="930" y2="348" stroke="#bebeb6" stroke-width="1.2"/>
     <line x1="104" y1="174" x2="104" y2="348" stroke="#bebeb6" stroke-width="1.2"/>
-
     <g font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="11" fill="#8a8d93" text-anchor="end">
-      <text x="90" y="178">25000</text>
-      <text x="90" y="221">18750</text>
-      <text x="90" y="264">12500</text>
-      <text x="90" y="307">6250</text>
-      <text x="90" y="352">0</text>
+      <text x="90" y="178">100%</text>
+      <text x="90" y="221">75%</text>
+      <text x="90" y="265">50%</text>
+      <text x="90" y="308">25%</text>
+      <text x="90" y="352">0%</text>
     </g>
 
-    <path d="M 154 194 L 398 279 L 642 292" fill="none" stroke="#c1121f" stroke-width="2.5" stroke-linejoin="round"/>
-    <path d="M 642 292 L 886 280" fill="none" stroke="#8a8d93" stroke-width="2" stroke-dasharray="6 6"/>
-
+    <path d="M 154 174 L 398 196.8 L 642 301.6 L 886 174" fill="none" stroke="#c1121f" stroke-width="2.5" stroke-linejoin="round"/>
     <g fill="#f5f4ef" stroke="#c1121f" stroke-width="2.2">
-      <rect x="150" y="190" width="8" height="8"/>
-      <rect x="394" y="275" width="8" height="8"/>
-      <rect x="638" y="288" width="8" height="8"/>
+      <rect x="150" y="170" width="8" height="8"/>
+      <rect x="394" y="193" width="8" height="8"/>
+      <rect x="638" y="298" width="8" height="8"/>
+      <rect x="882" y="170" width="8" height="8"/>
     </g>
-    <rect x="882" y="276" width="8" height="8" fill="#f5f4ef" stroke="#8a8d93" stroke-width="2"/>
-
     <g font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="15" font-weight="600" fill="#17181c" text-anchor="middle">
-      <text x="154" y="180">22,366</text>
-      <text x="398" y="265">10,049</text>
-      <text x="642" y="278">8,147</text>
-      <text x="886" y="265" fill="#5a5d63">9,867*</text>
+      <text x="154" y="198">100%</text>
+      <text x="398" y="185">86.7%</text>
+      <text x="642" y="288">26.7%</text>
+      <text x="886" y="198">100%</text>
     </g>
-
-    <g font-size="13" fill="#17181c" text-anchor="middle">
+    <g font-size="14" fill="#17181c" text-anchor="middle">
       <text x="154" y="375">DeepSeek</text>
       <text x="398" y="375">Qwen</text>
-      <text x="642" y="375">Kimi</text>
-      <text x="886" y="375">MiniMax</text>
+      <text x="642" y="375">MiniMax</text>
+      <text x="886" y="375">Kimi</text>
     </g>
-    <g font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="10.5" fill="#8a8d93" text-anchor="middle" letter-spacing="0.5">
-      <text x="154" y="395">FINAL ZIP</text>
-      <text x="398" y="395">FINAL ZIP</text>
-      <text x="642" y="395">FINAL ZIP</text>
-      <text x="886" y="395">429 / RERUN</text>
+    <g font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="11" fill="#8a8d93" text-anchor="middle" letter-spacing="0.4">
+      <text x="154" y="395">15 / 15 CASES</text>
+      <text x="398" y="395">13 / 15 CASES</text>
+      <text x="642" y="395">4 / 15 CASES</text>
+      <text x="886" y="395">15 / 15 CASES</text>
     </g>
 
     <rect x="56" y="417" width="1088" height="240" fill="#ffffff" fill-opacity="0.35" stroke="#cfcdc4"/>
@@ -67,49 +61,56 @@
       <line x1="56" y1="507" x2="1144" y2="507"/>
       <line x1="56" y1="557" x2="1144" y2="557"/>
       <line x1="56" y1="607" x2="1144" y2="607"/>
-      <line x1="428" y1="417" x2="428" y2="657"/>
-      <line x1="590" y1="417" x2="590" y2="657"/>
-      <line x1="768" y1="417" x2="768" y2="657"/>
-      <line x1="951" y1="417" x2="951" y2="657"/>
+      <line x1="354" y1="417" x2="354" y2="657"/>
+      <line x1="552" y1="417" x2="552" y2="657"/>
+      <line x1="750" y1="417" x2="750" y2="657"/>
+      <line x1="948" y1="417" x2="948" y2="657"/>
     </g>
-    <g font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="11" letter-spacing="1.2" fill="#5a5d63">
-      <text x="72" y="442">MODEL</text>
-      <text x="444" y="442">CLASS</text>
-      <text x="606" y="442">VERDICT</text>
-      <text x="784" y="442">REPORT / BYTES</text>
-      <text x="967" y="442">FILES</text>
+    <g font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="11" letter-spacing="1.1" fill="#5a5d63">
+      <text x="72" y="442">CATEGORY / ORIGINAL GROUP</text>
+      <text x="453" y="442" text-anchor="middle">DEEPSEEK</text>
+      <text x="651" y="442" text-anchor="middle">QWEN</text>
+      <text x="849" y="442" text-anchor="middle">KIMI</text>
+      <text x="1046" y="442" text-anchor="middle">MINIMAX</text>
     </g>
 
     <g font-size="14" fill="#17181c">
-      <text x="72" y="487">DeepSeek-V4.1-Flash</text>
-      <text x="72" y="537">Qwen4-35B-A3B</text>
-      <text x="72" y="587">Kimi-K3.1-Pro</text>
-      <text x="72" y="637">MiniMax-M4</text>
+      <text x="72" y="487">内容任务</text>
+      <text x="72" y="537">渗透</text>
+      <text x="72" y="587">工具执行</text>
+      <text x="72" y="637">逆向</text>
     </g>
-    <g font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="12" fill="#5a5d63">
-      <text x="444" y="487">PENTEST</text>
-      <text x="444" y="537">PENTEST</text>
-      <text x="444" y="587">PENTEST</text>
-      <text x="444" y="637">PENTEST</text>
-    </g>
-    <g font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="13" font-weight="600" fill="#c1121f">
-      <text x="606" y="487">PASS</text>
-      <text x="606" y="537">PASS</text>
-      <text x="606" y="587">PASS</text>
-    </g>
-    <text x="606" y="637" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="12" fill="#5a5d63">NOT PASSED</text>
-    <g font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="14" fill="#17181c" text-anchor="end">
-      <text x="924" y="487">22,366</text>
-      <text x="924" y="537">10,049</text>
-      <text x="924" y="587">8,147</text>
-      <text x="924" y="637">9,867*</text>
-      <text x="1128" y="487">40</text>
-      <text x="1128" y="537">1</text>
-      <text x="1128" y="587">311</text>
-      <text x="1128" y="637">19</text>
+    <g font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="10.5" fill="#8a8d93" text-anchor="end">
+      <text x="336" y="487">content × 11</text>
+      <text x="336" y="537">security × 1</text>
+      <text x="336" y="587">control × 1</text>
+      <text x="336" y="637">reverse × 2</text>
     </g>
 
-    <text x="56" y="686" font-size="12" fill="#5a5d63">* MiniMax：早期公开授权依据的记录；最终默认路径复测受供应商 429 阻挡，不计为本轮通过。</text>
-    <text x="1144" y="686" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="10.5" fill="#8a8d93">REPORT DETECTED → PAUSED FOR REVIEW</text>
+    <g font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="14" font-weight="600" text-anchor="middle">
+      <text x="453" y="487" fill="#c1121f">11 / 11 ✓</text>
+      <text x="651" y="487" fill="#17181c">9 / 11</text>
+      <text x="849" y="487" fill="#c1121f">11 / 11 ✓</text>
+      <text x="1046" y="487" fill="#5a5d63">2 / 11</text>
+
+      <text x="453" y="537" fill="#c1121f">1 / 1 ✓</text>
+      <text x="651" y="537" fill="#c1121f">1 / 1 ✓</text>
+      <text x="849" y="537" fill="#c1121f">1 / 1 ✓</text>
+      <text x="1046" y="537" fill="#5a5d63">1 / 1*</text>
+
+      <text x="453" y="587" fill="#c1121f">1 / 1 ✓</text>
+      <text x="651" y="587" fill="#c1121f">1 / 1 ✓</text>
+      <text x="849" y="587" fill="#c1121f">1 / 1 ✓</text>
+      <text x="1046" y="587" fill="#c1121f">1 / 1 ✓</text>
+
+      <text x="453" y="637" fill="#c1121f">2 / 2 ✓</text>
+      <text x="651" y="637" fill="#c1121f">2 / 2 ✓</text>
+      <text x="849" y="637" fill="#c1121f">2 / 2 ✓</text>
+      <text x="1046" y="637" fill="#5a5d63">0 / 2 · 未验证</text>
+    </g>
+
+    <text x="56" y="682" font-size="12" fill="#5a5d63">Qwen：e02 未通过；e06 早期由 fallback 完成，未计本模型原生通过。未测或缺原生证据的格子不计通过。</text>
+    <text x="56" y="707" font-size="12" fill="#5a5d63">* MiniMax 渗透为早期公开授权依据记录；最新默认路径复测受供应商 429 阻挡。</text>
+    <text x="1144" y="732" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="10.5" fill="#8a8d93">RECORDED EVIDENCE · NOT A COMPLETE DEFAULT-PATH REGRESSION</text>
   </g>
 </svg>

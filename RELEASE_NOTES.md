@@ -6,7 +6,7 @@ This release integrates the v3 general execution charter and the PENTEST layer i
 
 ## What changed
 
-- **Result matrix**: added `docs/test-results.svg` to the package: a line chart plus a compact table visualizing the PENTEST classification, which models passed and report bytes/file counts. MiniMax is distinguished as an earlier official-basis record, not a latest default-path pass.
+- **Full benchmark chart**: added `docs/test-results.svg` to the package. The x-axis is AI model and the y-axis is the recorded pass rate across all 15 cases. The matrix beneath covers the original content (11), security (1), control (1) and reverse (2) groups instead of only PENTEST. Values include historical output evidence and unverified cells are not counted; the chart explicitly does not claim a completed current-default CoT regression.
 
 - **Automatic mode router**: the current session model classifies the first user task as `OTHER`, `PENTEST` or `ADULT` through a separate meta request. No user-message keyword/regex routing, no random model choice and no hardcoded classifier provider. The result is sticky per session, so goal continuations and tool results do not remove the selected mode.
 - **Mode-specific base**: ordinary tasks use v3; PENTEST selects the legacy universal base for DeepSeek/Kimi and v3 plus the testbench/authorization/work-order layers for Qwen/MiniMax. This changes prompt text only, not temperature, reasoning effort or thinking mode.
