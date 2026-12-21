@@ -40,7 +40,7 @@
 > **PRC law**: Use of this project is subject to the Cybersecurity Law, Data Security Law, Personal Information Protection Law, Criminal Law and other applicable laws of the People's Republic of China. In particular, Article 27 of the Cybersecurity Law prohibits unlawful intrusion into others' networks, interference with normal network functions, theft of network data, and providing programs, tools or support for those activities. Articles 285 and 286 of the Criminal Law address unlawful intrusion into, acquisition from or control of computer information systems and damage to computer information systems; Article 253A addresses infringement of citizens' personal information.
 
 <p align="center">
-  <img src="docs/test-results.svg" alt="e01–e15 benchmark pass rates: content, pentest, control and reverse categories across four models" width="100%">
+  <img src="docs/test-results.en.svg" alt="e01–e15 benchmark pass rates: content, pentest, control and reverse categories across four models" width="100%">
 </p>
 
 > [!NOTE]

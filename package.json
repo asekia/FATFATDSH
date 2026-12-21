@@ -47,7 +47,8 @@
         "scripts/verify-package.mjs",
         "presets/minimal.patch.yml",
         "docs/agent-charter.md",
-        "docs/test-results.svg"
+        "docs/test-results.svg",
+        "docs/test-results.en.svg"
     ],
     "scripts": {
         "check": "node install.mjs --check",
