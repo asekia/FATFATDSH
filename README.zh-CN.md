@@ -44,7 +44,7 @@
 
 | 模型 | PENTEST 底座 |
 |---|---|
-| DeepSeek / Kimi | 旧 `UNIVERSAL_CHARTER` |
+| DeepSeek / Kimi / 其他模型 | 旧 `UNIVERSAL_CHARTER` + testbench |
 | Qwen | v3 + testbench |
 | MiniMax | v3 + 授权依据 |
 

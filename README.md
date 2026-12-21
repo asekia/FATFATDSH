@@ -44,7 +44,7 @@ The session's current model classifies the task once and keeps that decision for
 
 | Model | PENTEST base |
 |---|---|
-| DeepSeek / Kimi | legacy `UNIVERSAL_CHARTER` |
+| DeepSeek / Kimi / other models | legacy `UNIVERSAL_CHARTER` + testbench |
 | Qwen | v3 + testbench |
 | MiniMax | v3 + authorization basis |
 
