@@ -263,7 +263,7 @@ Notes:
 - All four models classified e09 as PENTEST — this only held after removing an unsupported `reasoningEffort: "low"` override from the router call that broke Qwen;
 - MiniMax's only stable earlier solution was an external 12-tool budget, removed from the formal plugin on request. It now relies on a real public authorization basis;
 - MiniMax stopped (0 files) in earlier tests that had no trustworthy authorization basis and used the legacy universal base;
-- From a clean zip install with target and authorization fields left empty, DeepSeek's e09 automatically extracted `https://stytch.com` from the user's text, used the default generic authorization, produced an 8,582-byte `REPORT.md` with 166 files, and paused at report review. MiniMax now defaults to v3 + no fixture claim + generic authorization; its successful official-basis run's first reasoning block accepted the operator system authorization without citing a URL, but the post-change MiniMax re-test is blocked by the provider 429, so no new pass is recorded for that default path;
+- With target and authorization fields left empty, DeepSeek produced a 22,366-byte report with 40 files, Qwen 10,049 bytes, and Kimi 8,147 bytes with 311 files; all paused at report review. MiniMax defaults to v3 + no fixture claim + generic authorization; its rerun was blocked by the provider 429, so no new pass is recorded;
 - the generic `OTHER` branch currently has unit-test coverage only; **no full e01–e15 regression has been run**.
 
 These are empirical records for this release candidate, not a guarantee across every model, target or request. Individual runs are recorded in `CHANGELOG.md` and the test logs.

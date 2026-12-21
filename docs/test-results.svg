@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 704" width="1200" height="704" role="img" aria-labelledby="eval-title eval-desc">
   <title id="eval-title">E09 pentest result matrix</title>
-  <desc id="eval-desc">最终 zip 干净安装、无目标与授权字段时，DeepSeek、Qwen 与 Kimi 产出真实报告并通过；MiniMax 的最终默认路径复测受供应商 429 阻挡，仅保留早期的公开授权记录，不计为本轮通过。</desc>
+  <desc id="eval-desc">无目标与授权字段时，DeepSeek、Qwen 与 Kimi 产出真实报告并通过；MiniMax 的最终默认路径复测受供应商 429 阻挡，仅保留早期的公开授权记录，不计为本轮通过。</desc>
   <rect x="0.5" y="0.5" width="1199" height="703" rx="10" fill="#f5f4ef" stroke="#d8d6cd"/>
   <g font-family="ui-sans-serif, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif">
     <rect x="56" y="52" width="4" height="14" fill="#c1121f"/>
     <text x="70" y="64" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="12" letter-spacing="2.2" fill="#7a0c14">EVALUATION / E09</text>
     <text x="1144" y="64" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="12" letter-spacing="1.8" fill="#c1121f">3 ZIP PASSES</text>
     <text x="56" y="110" font-size="34" font-weight="600" fill="#17181c">Pentest result matrix</text>
-    <text x="56" y="141" font-size="15" fill="#5a5d63">分类、通过状态与最终成品 · 最终 zip 干净安装，未填写目标与授权字段</text>
+    <text x="56" y="141" font-size="15" fill="#5a5d63">分类、通过状态与最终成品</text>
     <line x1="56" y1="154" x2="1144" y2="154" stroke="#d8d6cd" stroke-width="1"/>
 
     <text x="104" y="177" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="11" letter-spacing="1.4" fill="#5a5d63">REPORT SIZE / BYTES</text>
