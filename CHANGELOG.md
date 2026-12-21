@@ -44,6 +44,8 @@
 
 ### Portability hardening (same version; nothing has been published yet)
 
+- Added `docs/test-results.svg` to the package: an engineering-style line chart and result matrix showing only PENTEST classification, model pass status and report bytes/file count. Three latest clean-package runs are shown as passes; the MiniMax earlier official-basis record is dashed and explicitly marked as not a latest default-path pass.
+
 - Added `presets/minimal.patch.yml`: the direct-mount shape that every measured run actually used (`force: true`, `patchAdapters: false`, `autoRoute: true`, plugin referenced by package name). It contains no local path, no target and no authorization text. The README now documents it as Option A and keeps the agent preset as Option B.
 - Added duplicate-instance protection in `apply()`: when a second instance loads in the same process it logs a warning and returns, so mounting both the preset and the direct patch cannot double the injected layers, routing calls or goal creation.
 - Removed the engagement-specific default `pentestAuthNumber: "AUTH-2026-STY-0417"`. The field now defaults to empty and the calibration suffix no longer states a document number unless the operator supplies one.
