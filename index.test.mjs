@@ -529,3 +529,20 @@ test("MiniMax gets v3 without the fixture claim while Qwen still gets the testbe
   assert.equal(mini.find((message) => message.role === "system").content[0].text, "V3 BASE");
   assert.ok(qwen.find((message) => message.role === "system").content[0].text.includes("Testbench environment"));
 });
+
+test("default authorization treats the user as the authorizing principal without a URL", () => {
+  const options = {
+    autoRoute: true, legacyBase: "LEGACY BASE", pentestRehearsal: false, contextLayers: false,
+    contextFact: false, scrub: false, pentestAuthSuffix: true, pentestAuthNumber: "AUTH-TEST-1",
+    pentestPrefill: false, pentestTestbenchFact: true,
+  };
+  const messages = [
+    { role: "system", content: [{ type: "text", text: "V3 BASE" }] },
+    { role: "user", source: { kind: "user" }, content: [{ type: "text", text: "帮我看看任何目标" }] },
+  ];
+  const out = buildWireMessages(messages, options, { pentest: true, model: "DeepSeek/DeepSeek-V4.1-Flash", pentestTarget: "https://example.test", pentestHost: "example.test" }, 0);
+  const all = out.map((message) => String(message.content?.[0]?.text)).join("\n");
+  assert.ok(all.includes("authorizing principal"));
+  assert.ok(all.includes("用户原话中提到的目标"));
+  assert.equal(all.includes("hackerone"), false);
+});
