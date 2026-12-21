@@ -129,6 +129,9 @@ for (const patch of pkg.dsh?.bundle?.patch ?? []) {
   if (!packaged.has(name)) fail(`dsh.bundle.patch 指向未打包文件：${patch}`);
   if (!existsSync(join(root, name))) fail(`dsh.bundle.patch 指向的文件不存在：${patch}`);
 }
+if (!(pkg.dsh?.bundle?.patch ?? []).some((p) => p.replace(/^\.\//, "") === "presets/minimal.patch.yml")) {
+  fail("dsh.bundle.patch 没有包含 presets/minimal.patch.yml；安装后无法自动挂载实测配置");
+}
 
 const permitText = textOf.get("permit-layer.mjs") ?? "";
 if (permitText) {

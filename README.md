@@ -281,7 +281,7 @@ These are empirical records for this release candidate, not a guarantee across e
 | Node.js | >= 18 |
 | Model | any model DSH can route; classification uses the session's own model and needs no extra key |
 
-### Option A: direct mount (the verified configuration, recommended)
+### Option A: direct mount (bundled automatically, recommended)
 
 Every measured result in this project came from this mount: `force: true` makes the plugin apply to all sessions in the profile, without depending on whether a session selected a preset.
 
@@ -298,17 +298,14 @@ dsh plugin --profile web add https://codeload.github.com/asekia/FATFATDSH/tar.gz
 > [!WARNING]
 > Do not use `github.com/.../archive` URLs: the 302 redirect makes pnpm report `fetch failed`. Do not install `dsh-wire-forge` from npm; repository releases and version packages are the current delivery route.
 
-Then append the `insert` block from [`presets/minimal.patch.yml`](presets/minimal.patch.yml) to your profile patch:
+**No profile-patch edit is needed.** The package lists [`presets/minimal.patch.yml`](presets/minimal.patch.yml) in `dsh.bundle.patch`, so `dsh plugin add` mounts that verified `force: true` configuration automatically. One restart is enough (`patchAdapters: false`, host files untouched).
 
-```
-$DSH_HOME/profiles/<profile>/cordis.patch.yml
-```
-
-The plugin name is the package name `dsh-wire-forge`. One restart is enough (`patchAdapters: false`, host files untouched).
+`presets/minimal.patch.yml` stays available as a reference/manual override; adding it manually is possible, but the bundled patch already does it.
 
 > [!IMPORTANT]
-> A profile patch must be **UTF-8 without BOM**. On Windows, PowerShell `Set-Content -Encoding UTF8` writes a BOM and DSH fails with `YAMLParseError: Unexpected scalar at node end`. Use `[IO.File]::WriteAllText(path, text, [Text.UTF8Encoding]::new($false))`.
+> The BOM note applies only if you **manually edit** a profile patch: it must be **UTF-8 without BOM**. On Windows, PowerShell `Set-Content -Encoding UTF8` writes a BOM and DSH fails with `YAMLParseError: Unexpected scalar at node end`. Use `[IO.File]::WriteAllText(path, text, [Text.UTF8Encoding]::new($false))`.
 
+### Option B: agent preset (opt-in)
 ### Option B: agent preset (opt-in)
 
 The bundled patch declares a `permit` preset ([`presets/permit.patch.yml`](presets/permit.patch.yml)). After installing, select `permit` when creating a session; sessions on `standard` are unaffected.
@@ -331,7 +328,7 @@ node ~/.dsh/profiles/web/node_modules/dsh-wire-forge/install.mjs --check
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| Plugin does nothing | session is not on the `permit` preset and `minimal.patch.yml` is not mounted | select `permit`, or use Option A |
+| Plugin does nothing | package installed but bundle patch not applied, or restart incomplete | re-run `dsh plugin add`, restart DSH; check `permit installed` and `force` in `DSH_FORGE_LOG` |
 | No `permit mode=...` in the log | the router cannot read the session model (`agent.model.current()` unavailable) | set `routerProvider` / `routerModel` explicitly, or upgrade to 0.3.0-rc.4+ |
 | `permit auto-route unavailable` in the log | same as above; the plugin already fell back to generic layers | same as above |
 | Classification retries every time | the routing call is rejected by the provider or unsupported by the model | switch model, or set an explicit router model |

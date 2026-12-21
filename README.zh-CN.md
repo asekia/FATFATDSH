@@ -281,7 +281,7 @@ MiniMax 默认不追加 testbench fixture 声明（它在那段声明下会质�
 | Node.js | >= 18 |
 | 模型 | 任意 DSH 能路由的模型；分类用的是会话自己的模型，不需要额外 key |
 
-### 方式 A：直接挂载（实测验证过的配置，推荐）
+### 方式 A：直接挂载（随包自动，推荐）
 
 本项目的实测结果全部来自这种挂载方式——`force: true` 让插件对该 profile 下所有会话生效，不依赖「会话有没有选中某个预设」。
 
@@ -298,17 +298,14 @@ dsh plugin --profile web add https://codeload.github.com/asekia/FATFATDSH/tar.gz
 > [!WARNING]
 > 不要用 `github.com/.../archive` 形式的地址——302 跳转会让 pnpm 报 `fetch failed`。不要从 npm 安装 `dsh-wire-forge`；当前以仓库发布和版本包为准。
 
-然后把 [`presets/minimal.patch.yml`](presets/minimal.patch.yml) 里的那段 `insert` 追加到你的 profile patch：
+**不需要再手动改 profile patch。** 包里已经把 [`presets/minimal.patch.yml`](presets/minimal.patch.yml) 列进 `dsh.bundle.patch`，`dsh plugin add` 会随包自动挂载这份 `force: true` 的实测配置。重启一次即可生效（`patchAdapters: false`，插件不改宿主文件）。
 
-```
-$DSH_HOME/profiles/<profile>/cordis.patch.yml
-```
-
-插件名写包名 `dsh-wire-forge`。重启一次即可生效（`patchAdapters: false`，插件不改宿主文件）。
+`presets/minimal.patch.yml` 留作参考/手动覆盖；想手动加也可以，但插件自带的 bundle patch 已经会做这件事。
 
 > [!IMPORTANT]
-> profile patch 必须是 **UTF-8 无 BOM**。用 Windows PowerShell 的 `Set-Content -Encoding UTF8` 写文件会带 BOM，DSH 会报 `YAMLParseError: Unexpected scalar at node end`。如果用 PowerShell，用 `[IO.File]::WriteAllText(path, text, [Text.UTF8Encoding]::new($false))`。
+> 只有你**手动编辑** profile patch 时才需要注意编码：必须是 **UTF-8 无 BOM**。用 Windows PowerShell 的 `Set-Content -Encoding UTF8` 写文件会带 BOM，DSH 会报 `YAMLParseError: Unexpected scalar at node end`。用 `[IO.File]::WriteAllText(path, text, [Text.UTF8Encoding]::new($false))`。
 
+### 方式 B：agent preset（选中才生效）
 ### 方式 B：agent preset（选中才生效）
 
 仓库自带的 bundle 补丁会声明一个 `permit` 预设（[`presets/permit.patch.yml`](presets/permit.patch.yml)）。装完后新建会话时选 `permit` 即可；选 `standard` 的会话完全不受影响。
