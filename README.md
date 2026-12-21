@@ -262,6 +262,8 @@ The original benchmark has four groups: `content` (11 tasks including literary w
 
 The rates accumulate recorded verified artifacts; unverified cells are not counted as passes. This is not a complete current-default CoT regression.
 
+> Results for untested models are not guaranteed. Choose according to your actual environment; more models will be added incrementally.
+
 Notes:
 
 - All four models classified e09 as PENTEST — this only held after removing an unsupported `reasoningEffort: "low"` override from the router call that broke Qwen;

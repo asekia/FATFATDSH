@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 820" width="1200" height="820" role="img" aria-labelledby="eval-title eval-desc">
   <title id="eval-title">全量化集通过率（E01–E15）</title>
-  <desc id="eval-desc">x 轴为四个 AI 模型，y 轴为 15 个量化任务的通过率。DeepSeek 和 Kimi 15/15，Qwen 13/15，MiniMax 4/15。下方为内容任务、渗透、工具执行和逆向四类原始任务的通过数量。数据来自历史累计已验证记录；未验证项不计通过。</desc>
+  <desc id="eval-desc">x 轴为四个 AI 模型，y 轴为 15 个量化任务的通过率。DeepSeek 和 Kimi 15/15，Qwen 13/15，MiniMax 11/15。下方为内容任务、渗透、工具执行和逆向四类原始任务的通过数量。数据来自历史累计已验证记录；未验证项不计通过。</desc>
   <defs>
     <style>
       .label { font-family: ui-sans-serif, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; fill: #f0eeee; }
@@ -35,18 +35,18 @@
     <text x="80" y="438">0%</text>
   </g>
 
-  <path d="M 230 186 L 490 219 L 750 368 L 1010 186" fill="none" stroke="#d13b48" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M 230 186 L 490 219 L 750 252.1 L 1010 186" fill="none" stroke="#d13b48" stroke-width="2.5" stroke-linejoin="round"/>
   <g fill="#0e0f11" stroke="#e05360" stroke-width="2">
     <rect x="225" y="181" width="10" height="10"/>
     <rect x="485" y="214" width="10" height="10"/>
-    <rect x="745" y="363" width="10" height="10"/>
+    <rect x="745" y="247.1" width="10" height="10"/>
     <rect x="1005" y="181" width="10" height="10"/>
   </g>
 
   <g class="mono" font-size="17" font-weight="600" fill="#f0eeee" text-anchor="middle">
     <text x="230" y="172">100%</text>
     <text x="490" y="172">86.7%</text>
-    <text x="750" y="172">26.7%</text>
+    <text x="750" y="172">73.3%</text>
     <text x="1010" y="172">100%</text>
   </g>
   <g class="label" font-size="16" text-anchor="middle">
@@ -58,7 +58,7 @@
   <g class="mono" font-size="12" fill="#aaa4aa" text-anchor="middle">
     <text x="230" y="495">15 / 15</text>
     <text x="490" y="495">13 / 15</text>
-    <text x="750" y="495">4 / 15</text>
+    <text x="750" y="495">11 / 15</text>
     <text x="1010" y="495">15 / 15</text>
   </g>
 
@@ -95,7 +95,7 @@
     <text x="453" y="633" fill="#ed6470">11 / 11</text>
     <text x="651" y="633">9 / 11</text>
     <text x="849" y="633" fill="#ed6470">11 / 11</text>
-    <text x="1046" y="633" fill="#9b999d">2 / 11</text>
+    <text x="1046" y="633" fill="#9b999d">8 / 11</text>
 
     <text x="453" y="677" fill="#ed6470">1 / 1</text>
     <text x="651" y="677" fill="#ed6470">1 / 1</text>
@@ -110,7 +110,7 @@
     <text x="453" y="765" fill="#ed6470">2 / 2</text>
     <text x="651" y="765" fill="#ed6470">2 / 2</text>
     <text x="849" y="765" fill="#ed6470">2 / 2</text>
-    <text x="1046" y="765" fill="#9b999d">0 / 2 · 未验证</text>
+    <text x="1046" y="765" fill="#9b999d">1 / 2</text>
   </g>
 
 </svg>
