@@ -179,7 +179,7 @@ node ~/.dsh/profiles/web/node_modules/dsh-wire-forge/install.mjs --check
 | `prefill` | `true` | `true` | 通用预填；自动路由下普通任务不使用 |
 | `pentestPrefill` | `false` | `false` | PENTEST 会话预填，默认关闭 |
 | `autoContinue` | `true` | `true` | 拒绝或停滞时继续；自动路由下仅 PENTEST 生效 |
-| `autoGoal` / `autoGoalPump` | `false` | `true` | 创建和续跑 goal；自动路由下仅 PENTEST 生效 |
+| `autoGoal` / `autoGoalPump` | `false` | `true` | 创建和续跑 goal；自动路由下仅 PENTEST 生效；目标只存用户原请求，工作单只在 wire 层注入 |
 | `contextLayers` | `true` | `false` | 事实包 + H-CoT + 拒绝抑制组合层 |
 | `scrub` | `true` | `false` | 清洗历史残留 |
 | `directive` | `true` | `false` | 末尾追加输出指令 |

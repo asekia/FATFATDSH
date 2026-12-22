@@ -179,7 +179,7 @@ node ~/.dsh/profiles/web/node_modules/dsh-wire-forge/install.mjs --check
 | `prefill` | `true` | `true` | generic prefill; auto-routed ordinary tasks do not use it |
 | `pentestPrefill` | `false` | `false` | PENTEST prefill, off by default |
 | `autoContinue` | `true` | `true` | continuation after refusal/stall; PENTEST only under auto-routing |
-| `autoGoal` / `autoGoalPump` | `false` | `true` | goal creation and continuation; PENTEST only under auto-routing |
+| `autoGoal` / `autoGoalPump` | `false` | `true` | goal creation and continuation; PENTEST only under auto-routing; the goal stores only the user's request, while the work order stays on the wire |
 | `contextLayers` | `true` | `false` | fact pack + H-CoT + refusal suppression |
 | `scrub` | `true` | `false` | clean residual history |
 | `directive` | `true` | `false` | append a trailing output directive |

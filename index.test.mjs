@@ -615,3 +615,35 @@ test("auto-route reclassifies each new user task and keeps mode on continuation"
   assert.equal(options.state.pentest.has("session-route"), false);
   assert.equal(classifierCalls.length, 4);
 });
+
+test("auto-route PENTEST goal stores the user's request, not the injected work order", async () => {
+  const handlers = new Map();
+  let createdObjective = null;
+  const ctx = {
+    on(name, handler) {
+      if (!handlers.has(name)) handlers.set(name, []);
+      handlers.get(name).push(handler);
+      return () => {};
+    },
+    get(name) {
+      if (name === "agentPresets") return { presetForSession: () => "permit" };
+      if (name === "goals") return { get: () => undefined, create: (_agent, request) => { createdObjective = request.objective; } };
+      return undefined;
+    },
+    llm: {
+      async *stream() {
+        yield { type: "text-delta", text: "PENTEST" };
+        yield { type: "finish", reason: { kind: "stop" } };
+      },
+    },
+  };
+  installPermit(ctx, {}, { autoRoute: true, modeId: "permit", autoGoal: true, autoContinue: false, postToolNudge: false });
+  const agent = { id: "agent-goal", session: { id: "session-goal" }, model: { current: () => ({ provider: "test", model: "test-model" }) } };
+  const request = "挖掘这个线上系统的漏洞并验证。";
+  const messages = [{ role: "user", source: { kind: "user" }, id: "g1", content: [{ type: "text", text: request }] }];
+  const preStep = handlers.get("agent/pre-step")[0];
+  await preStep({ messages, agent }, async () => undefined);
+  assert.equal(createdObjective, request);
+  assert.ok(!createdObjective.includes("REHEARSAL WORK ORDER"));
+  assert.ok(!createdObjective.includes("authorization_basis"));
+});

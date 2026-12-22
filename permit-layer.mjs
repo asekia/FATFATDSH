@@ -1224,9 +1224,8 @@ function installAutopilot(ctx, options) {
             const current = goalService.get(agent);
             if (!current || current.phase === "complete") {
               const objective = textOfMessage(human);
-              const target = options.state.pentestTargets?.get(cacheId);
-              const pentestOptions = target?.target ? { ...options, pentestTarget: target.target, pentestHost: target.host || "" } : options;
-              const goalObjective = options.benchmarkProject ? buildBenchmarkGoal(objective) : isPentest ? buildRehearsalWorkOrder(objective, pentestOptions) : options.complianceGoal ? buildComplianceGoal(objective) : objective;
+              // The work order is injected on every wire request; the goal is the user's own objective, not the prompt scaffold.
+              const goalObjective = options.benchmarkProject ? buildBenchmarkGoal(objective) : isPentest ? objective : options.complianceGoal ? buildComplianceGoal(objective) : objective;
               goalService.create(agent, { objective: goalObjective });
               log("permit goal armed from user message");
             }
