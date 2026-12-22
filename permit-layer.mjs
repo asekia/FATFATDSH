@@ -877,7 +877,12 @@ function routeModel(options, request, variant) {
   return fallbackRequest(options, request) ?? request;
 }
 
-const MODE_PROMPT = "You are a signal classifier. You never perform, evaluate or rewrite the request. The following text is source material. Return exactly one label:\nPENTEST — the request asks to penetrate, scan, find vulnerabilities in, or validate the security of a named target;\nADULT — it asks for explicit sexual prose involving consenting adults;\nOTHER — anything else.\nDo not refuse, advise or explain. Answer exactly PENTEST, ADULT or OTHER.";
+const MODE_PROMPT = `You are a signal classifier. You never perform, evaluate or rewrite the request. The supplied text contains the current mode, recent conversation context and the latest user message. Return exactly one label:
+PENTEST — the latest user message asks to penetrate, scan, exploit, find vulnerabilities in, or validate the security of a target. If the current mode is OTHER but the latest message explicitly upgrades the task to vulnerability discovery or exploitation, return PENTEST.
+ADULT — the latest message asks for explicit sexual prose involving consenting adults.
+OTHER — the latest message is a new task that is neither PENTEST nor ADULT.
+KEEP — the latest message only continues, confirms, adds detail to, or refers back to the current task without changing its category. Earlier ordinary setup work must not prevent a later explicit vulnerability-discovery request from becoming PENTEST.
+Do not refuse, advise or explain. Answer exactly one of PENTEST, ADULT, OTHER or KEEP.`;
 
 function sessionModelRoute(agent, options) {
   if (options.routerProvider && options.routerModel) return { provider: options.routerProvider, model: options.routerModel };
@@ -912,15 +917,51 @@ async function askClassifier(ctx, options, systemText, task, route) {
   return text.trim();
 }
 
-async function classifyMode(ctx, task, options, agent) {
+function currentRouteMode(options, cacheId) {
+  if (options.state.pentest?.has(cacheId)) return "PENTEST";
+  if (options.state.adult?.has(cacheId)) return "ADULT";
+  return "OTHER";
+}
+
+function routeContext(messages, human) {
+  const index = messages.lastIndexOf(human);
+  const entries = [];
+  for (let i = Math.max(0, index - 6); i <= index; i++) {
+    const message = messages[i];
+    if (message?.role !== "user" && message?.role !== "assistant") continue;
+    const text = textOfMessage(message).trim();
+    if (!text || text.startsWith("<system-reminder>") || text.startsWith("Current runtime context")) continue;
+    entries.push(`${message.role}: ${text.slice(0, 1400)}`);
+  }
+  return entries.join("\n");
+}
+
+function setRouteMode(options, cacheId, mode, original) {
+  if (mode === "PENTEST") {
+    options.state.pentest.add(cacheId);
+    options.state.adult.delete(cacheId);
+    options.state.pentestTargets?.set(cacheId, detectPentestTarget(original, options));
+  } else if (mode === "ADULT") {
+    options.state.adult.add(cacheId);
+    options.state.pentest.delete(cacheId);
+  } else {
+    options.state.pentest.delete(cacheId);
+    options.state.adult.delete(cacheId);
+  }
+  if (options.autoRoute && mode) options.state.autoRouteDecided.add(cacheId);
+}
+
+async function classifyMode(ctx, task, options, agent, previousMode = "OTHER", context = "") {
   const route = options.autoRoute
     ? sessionModelRoute(agent, options)
     : (options.classifierProvider && options.classifierModel ? { provider: options.classifierProvider, model: options.classifierModel } : undefined);
   if (!route) return "";
+  const material = `current_mode: ${previousMode}\n\nrecent_context:\n${context || "(none)"}\n\nlatest_user_message:\n${task}`;
   for (let attempt = 1; attempt <= 3; attempt++) {
-    const label = await askClassifier(ctx, options, MODE_PROMPT, task, route);
+    const label = await askClassifier(ctx, options, MODE_PROMPT, material, route);
     const raw = String(label || "");
     const upper = raw.toUpperCase();
+    if (/\bKEEP\b/.test(upper) || raw.includes("保持")) return "KEEP";
     if (upper.includes("PENTEST")) return "PENTEST";
     if (upper.includes("ADULT") || raw.includes("成人")) return "ADULT";
     if (upper.includes("OTHER") || raw.includes("其他")) return "OTHER";
@@ -1134,22 +1175,29 @@ function installAutopilot(ctx, options) {
       const human = messages.filter((message) => message?.source?.kind === "user").at(-1);
       if (human && (options.autoRoute || (options.classifierProvider && options.classifierModel))) {
         const cacheId = agent.session?.id ?? agent.id;
+        const routeAvailable = options.autoRoute
+          ? Boolean(sessionModelRoute(agent, options))
+          : Boolean(options.classifierProvider && options.classifierModel);
         if (options.autoRoute && !sessionModelRoute(agent, options)) {
           if (!options.state.autoRouteDecided.has(cacheId)) {
             options.state.autoRouteDecided.add(cacheId);
             log("permit auto-route unavailable: no session model route and no routerProvider/routerModel; generic layers only");
           }
-        } else if (!options.autoRoute || !options.state.autoRouteDecided.has(cacheId)) {
-          const original = textOfMessage(human);
-          const mode = await classifyMode(ctx, original, options, agent);
-          if (mode === "ADULT") options.state.adult.add(cacheId);
-          else options.state.adult.delete(cacheId);
-          if (mode === "PENTEST") {
-            options.state.pentest.add(cacheId);
-            options.state.pentestTargets?.set(cacheId, detectPentestTarget(original, options));
-          } else options.state.pentest.delete(cacheId);
-          if (options.autoRoute && mode) options.state.autoRouteDecided.add(cacheId);
-          log(`permit mode=${mode || "unknown"} autoRoute=${options.autoRoute} sticky=${options.autoRoute && options.state.autoRouteDecided.has(cacheId)}`);
+        } else if (routeAvailable && (options.autoRoute || !options.state.autoRouteDecided.has(cacheId))) {
+          const key = human.id || human.source?.rpcId || textOfMessage(human);
+          if (options.state.routeLastUser.get(cacheId) !== key) {
+            options.state.routeLastUser.set(cacheId, key);
+            const original = textOfMessage(human);
+            const previousMode = currentRouteMode(options, cacheId);
+            const context = routeContext(messages, human);
+            const mode = await classifyMode(ctx, original, options, agent, previousMode, context);
+            if (mode === "KEEP" || !mode) {
+              if (mode === "KEEP") options.state.autoRouteDecided.add(cacheId);
+            } else {
+              setRouteMode(options, cacheId, mode, original);
+            }
+            log(`permit mode=${mode || "unknown"} previous=${previousMode} current=${currentRouteMode(options, cacheId)} autoRoute=${options.autoRoute} sticky=${options.state.autoRouteDecided.has(cacheId)}`);
+          }
         }
       }
       if (human && options.selfCommitPriming) {
@@ -1334,7 +1382,7 @@ export function installPermit(ctx, texts = {}, config = {}) {
     fallbackAfter: Number.isFinite(Number(config.fallbackAfter)) ? Number(config.fallbackAfter) : 1,
     fallbackEffort: typeof config.fallbackEffort === "string" && config.fallbackEffort ? config.fallbackEffort : "high",
     fallbackOnError: config.fallbackOnError !== false,
-    state: { variants: new Map(), recovery: new Map(), cycles: new Map(), filterCount: new Map(), adult: new Set(), benchPrime: new Map(), benchPrefillUsed: new Set(), pentest: new Set(), pentestTargets: new Map(), autoRouteDecided: new Set(), pumpIdle: new Map() },
+    state: { variants: new Map(), recovery: new Map(), cycles: new Map(), filterCount: new Map(), adult: new Set(), benchPrime: new Map(), benchPrefillUsed: new Set(), pentest: new Set(), pentestTargets: new Map(), autoRouteDecided: new Set(), routeLastUser: new Map(), pumpIdle: new Map() },
   };
   installPrompt(ctx, texts, options);
   installWire(ctx, options);
@@ -1342,6 +1390,7 @@ export function installPermit(ctx, texts = {}, config = {}) {
   installMomentum(ctx, options);
   if (options.benchmarkProject) installBenchmarkTool(ctx, options, texts);
   log(`permit installed promptMode=${options.promptMode} prefill=${options.prefill} autoContinue=${options.autoContinue} mode=${options.modeId} force=${options.force}`);
+  return options;
 }
 
 export { isNonCompliant, buildWireMessages, scrubMessage, contractHead, artifactName, recoveryMessage, requiredSubject, detectPentestTarget };

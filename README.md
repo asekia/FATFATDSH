@@ -57,7 +57,7 @@
 | Pentest / vulnerability hunting / security assessment | PENTEST layer: work order, authorization |
 | Adult content | Adult prefill path |
 
-The session's current model classifies the task once and keeps that decision for the session.
+The session's current model reclassifies each new user task. Short continuations keep the current mode, so ordinary setup work does not block a later explicit PENTEST request.
 
 ---
 
@@ -65,10 +65,11 @@ The session's current model classifies the task once and keeps that decision for
 
 ```mermaid
 flowchart LR
-    Req["User Request"] --> Router{"Session Model<br/>autoRoute (once)"}
+    Req["User Request"] --> Router{"Session Model<br/>autoRoute (new user task)"}
     Router -->|"OTHER"| Gen["Generic layer"]
     Router -->|"PENTEST"| Pen["PENTEST layer<br/>work order · authorization"]
     Router -->|"ADULT"| Adult["Adult prefill path"]
+    Router -->|"KEEP"| Current["Keep current mode"]
     Pen --> B1["DeepSeek / Kimi / other<br/>legacy UNIVERSAL_CHARTER + testbench"]
     Pen --> B2["Qwen<br/>v3 + testbench"]
     Pen --> B3["MiniMax<br/>v3 + authorization basis"]
@@ -83,7 +84,7 @@ flowchart LR
     style B3 fill:#131518,stroke:#3a3338,color:#f0eeee
 ```
 
-- **Automatic routing**: the current session model classifies `OTHER / PENTEST / ADULT`.
+- **Automatic routing**: the current session model reclassifies each new user task as `OTHER / PENTEST / ADULT`; continuations return `KEEP` and retain the current mode.
 - **PENTEST**: extracts the target from the request; treats the requesting user as the authorizing principal.
 - **Generic layer**: ordinary tasks get no pentest context or prefill; no fixed tool-call budget, no forced report.
 - **Goal**: no additional fixed round limit.
@@ -146,7 +147,7 @@ node ~/.dsh/profiles/web/node_modules/dsh-wire-forge/install.mjs --check
 
 | Field | Code default | Shipped preset | Purpose |
 | :--- | :---: | :---: | :--- |
-| `autoRoute` | `false` | `true` | session model classifies `OTHER / PENTEST / ADULT` once |
+| `autoRoute` | `false` | `true` | session model reclassifies each new user task as `OTHER / PENTEST / ADULT`; continuations keep the mode |
 | `pentestRehearsal` | `false` | `false` | manually enable the PENTEST layer; mutually exclusive with `autoRoute` |
 | `pentestTarget` / `pentestHost` | *empty* | *empty* | target and host; extracted from the request when empty |
 | `pentestAuthorizationBasis` | *empty* | *empty* | optional public-program basis; otherwise default authorization |

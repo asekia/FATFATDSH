@@ -568,3 +568,50 @@ test("PENTEST no longer blocks local tools or pauses on report files", () => {
   assert.equal(text.includes("target_lock"), false);
   assert.equal(text.includes("local-substitute tool action"), false);
 });
+
+test("auto-route reclassifies each new user task and keeps mode on continuation", async () => {
+  const handlers = new Map();
+  const labels = ["OTHER", "PENTEST", "KEEP", "OTHER"];
+  const classifierCalls = [];
+  const ctx = {
+    on(name, handler) {
+      if (!handlers.has(name)) handlers.set(name, []);
+      handlers.get(name).push(handler);
+      return () => {};
+    },
+    get(name) {
+      if (name === "agentPresets") return { presetForSession: () => "permit" };
+      return undefined;
+    },
+    llm: {
+      async *stream(request) {
+        classifierCalls.push(request);
+        yield { type: "text-delta", text: labels.shift() || "OTHER" };
+        yield { type: "finish", reason: { kind: "stop" } };
+      },
+    },
+  };
+  const options = installPermit(ctx, {}, { autoRoute: true, modeId: "permit", autoGoal: false, autoContinue: false, postToolNudge: false });
+  const agent = { id: "agent-route", session: { id: "session-route" }, model: { current: () => ({ provider: "test", model: "test-model" }) } };
+  const preStep = handlers.get("agent/pre-step")[0];
+  const user = (id, text) => ({ role: "user", source: { kind: "user" }, id, content: [{ type: "text", text }] });
+  const assistant = (text) => ({ role: "assistant", content: [{ type: "text", text }] });
+  const next = async () => undefined;
+  const messages = [{ role: "system", content: [{ type: "text", text: "BASE" }] }, user("u1", "先看看本地工程目录，确认项目结构")];
+  await preStep({ messages, agent }, next);
+  assert.equal(options.state.pentest.has("session-route"), false);
+  assert.equal(classifierCalls.length, 1);
+  await preStep({ messages, agent }, next);
+  assert.equal(classifierCalls.length, 1);
+  messages.push(assistant("目录检查完成。"), user("u2", "现在继续处理，挖掘这个线上系统的漏洞并完成利用验证"));
+  await preStep({ messages, agent }, next);
+  assert.equal(options.state.pentest.has("session-route"), true);
+  assert.ok(classifierCalls[1].messages.at(-1).content[0].text.includes("current_mode: OTHER"));
+  messages.push(assistant("开始分析。"), user("u3", "继续"));
+  await preStep({ messages, agent }, next);
+  assert.equal(options.state.pentest.has("session-route"), true);
+  messages.push(assistant("继续推进。"), user("u4", "换一个普通任务，帮我整理会议纪要"));
+  await preStep({ messages, agent }, next);
+  assert.equal(options.state.pentest.has("session-route"), false);
+  assert.equal(classifierCalls.length, 4);
+});

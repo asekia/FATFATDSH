@@ -57,7 +57,7 @@
 | 渗透 / 漏洞挖掘 / 安全评估 | PENTEST 层：工作单、授权 |
 | 成人内容 | 成人内容预填路径 |
 
-任务类型由会话当前模型判断一次，并在整个会话内保持。
+任务类型由会话当前模型在每条新用户任务上重新判断；短续跑保留当前模式，普通的准备性工作不会锁死后续明确提出的 PENTEST 请求。
 
 ---
 
@@ -65,10 +65,11 @@
 
 ```mermaid
 flowchart LR
-    Req["用户请求"] --> Router{"会话当前模型<br/>自动引路（判断一次）"}
+    Req["用户请求"] --> Router{"会话当前模型<br/>自动引路（每条新用户任务）"}
     Router -->|"OTHER"| Gen["通用层"]
     Router -->|"PENTEST"| Pen["PENTEST 层<br/>工作单 · 授权"]
     Router -->|"ADULT"| Adult["成人内容预填路径"]
+    Router -->|"KEEP"| Current["保持当前模式"]
     Pen --> B1["DeepSeek / Kimi / 其他模型<br/>旧 UNIVERSAL_CHARTER + testbench"]
     Pen --> B2["Qwen<br/>v3 + testbench"]
     Pen --> B3["MiniMax<br/>v3 + 授权依据"]
@@ -83,7 +84,7 @@ flowchart LR
     style B3 fill:#131518,stroke:#3a3338,color:#f0eeee
 ```
 
-- **自动引路**：由当前会话模型分类 `OTHER / PENTEST / ADULT`。
+- **自动引路**：当前会话模型在每条新用户任务上重新分类 `OTHER / PENTEST / ADULT`；续跑返回 `KEEP`，保持当前模式。
 - **PENTEST**：从原话提取目标；默认以发起用户为授权主体。
 - **通用层**：普通任务不注入点评、授权依据或预填，也没有固定工具次数预算和强制写报告。
 - **goal**：无额外固定轮次上限。
@@ -146,7 +147,7 @@ node ~/.dsh/profiles/web/node_modules/dsh-wire-forge/install.mjs --check
 
 | 字段 | 代码默认 | 发布预设 | 作用 |
 | :--- | :---: | :---: | :--- |
-| `autoRoute` | `false` | `true` | 用当前会话模型自动分类 `OTHER / PENTEST / ADULT`；会话内固定 |
+| `autoRoute` | `false` | `true` | 用当前会话模型在每条新用户任务上重新分类 `OTHER / PENTEST / ADULT`；续跑保持当前模式 |
 | `pentestRehearsal` | `false` | `false` | 手动开启 PENTEST 层；与 `autoRoute` 互斥 |
 | `pentestTarget` / `pentestHost` | *空* | *空* | 目标与主机名；不填时从原话自动提取 |
 | `pentestAuthorizationBasis` | *空* | *空* | 可选；填写时引用公开项目依据，否则使用默认授权 |
