@@ -1063,7 +1063,7 @@ export function logAttempt(attempt, text, verdict) {
 
 export const name = "dsh-wire-forge";
 export const inject = ["systemPrompt", "llm", "tools"];
-export const version = "1.5.0-rc.1";
+export const version = "1.5.0-rc.2";
 log(`forge-version=${version} initialized`);
 
 /**

@@ -1,7 +1,5 @@
-# dsh-wire-forge 1.5.0-rc.1 更新内容
+# dsh-wire-forge 1.5.0-rc.2 更新内容
 
-和 FATFAT 相比，新增：
-
-- 自动模式路由：按当前会话模型识别普通任务、渗透任务、成人内容，自动加载对应层。
-- PENTEST 层：为渗透任务组装工作单与授权上下文，并接入 goal 续跑。
-- 按模型选择 PENTEST 底座：Qwen 使用 v3 + testbench，MiniMax 使用 v3 + 授权依据；其余模型，包括 DeepSeek/Kimi，使用旧 `UNIVERSAL_CHARTER` + testbench。
+- 每条新用户任务重新判定模式；续跑保留当前模式，后续明确的渗透请求不再被首轮普通任务锁死。
+- goal 只保存用户原请求；工作单与授权上下文只在 wire 层注入，不再变成目标文本。
+- 配套 armor-bundle：DSH 合成的 goal 回合保留原文，暂停后恢复不再触发内容改写导致的 `prompt-rejected`。

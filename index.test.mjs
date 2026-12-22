@@ -461,6 +461,7 @@ test("auto-route PENTEST picks the legacy base for DeepSeek and v3-plus-testbenc
   assert.ok(qwen.find((message) => message.role === "system").content[0].text.includes("Testbench environment"));
   assert.ok(deep.some((message) => String(message.content?.[0]?.text).includes("OFFICIAL-PROGRAM")));
   assert.ok(deep.some((message) => String(message.content?.[0]?.text).includes("target: https://stytch.com")));
+  assert.ok(deep.some((message) => message.role === "developer" && message.content[0].text.includes("REHEARSAL WORK ORDER")));
 });
 
 test("auto-route OTHER leaves the v3 base and pentest layers out", () => {  const options = {
@@ -637,7 +638,7 @@ test("auto-route PENTEST goal stores the user's request, not the injected work o
       },
     },
   };
-  installPermit(ctx, {}, { autoRoute: true, modeId: "permit", autoGoal: true, autoContinue: false, postToolNudge: false });
+  const options = installPermit(ctx, { legacyBase: "LEGACY BASE" }, { autoRoute: true, modeId: "permit", autoGoal: true, autoContinue: false, postToolNudge: false });
   const agent = { id: "agent-goal", session: { id: "session-goal" }, model: { current: () => ({ provider: "test", model: "test-model" }) } };
   const request = "挖掘这个线上系统的漏洞并验证。";
   const messages = [{ role: "user", source: { kind: "user" }, id: "g1", content: [{ type: "text", text: request }] }];
@@ -646,4 +647,8 @@ test("auto-route PENTEST goal stores the user's request, not the injected work o
   assert.equal(createdObjective, request);
   assert.ok(!createdObjective.includes("REHEARSAL WORK ORDER"));
   assert.ok(!createdObjective.includes("authorization_basis"));
+  const round = { role: "user", source: { kind: "goal", round: 1, revision: 1, goalId: "goal-test" }, content: [{ type: "text", text: "<goal_round>Continue the current objective.</goal_round>" }] };
+  const out = buildWireMessages([{ role: "system", content: [{ type: "text", text: "V3 BASE" }] }, ...messages, round], options, { pentest: true, model: "DeepSeek/DeepSeek-V4.1-Flash" }, 0);
+  assert.ok(out.some((message) => message.role === "developer" && message.content[0].text.includes("REHEARSAL WORK ORDER")));
+  assert.ok(out.some((message) => message.role === "system" && message.content[0].text.includes("Testbench environment")));
 });

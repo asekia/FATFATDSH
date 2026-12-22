@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.5.0-rc.2 — 2026-12-22
+
+### Routing after ordinary setup work
+
+- `autoRoute` now reclassifies each new user task with the current mode and recent conversation context instead of keeping the first classification for the whole session.
+- Short continuations return `KEEP` and retain the current mode; classifier failure also preserves it. Duplicate pre-step processing of the same user message is skipped.
+- A session that starts with ordinary setup work can now switch to `PENTEST` when a later user message explicitly asks for vulnerability discovery or exploitation. Added regression coverage for `OTHER → PENTEST`, `KEEP`, and `PENTEST → OTHER`.
+
+### Goal objective separated from prompt injection
+
+- Auto-created PENTEST goals now store only the user's request. The rehearsal work order and authorization context remain on the wire and are no longer written into the goal's `objective`.
+- This keeps the goal display operator-owned and independent of transient prompt scaffolding.
+
+### Paused-goal resume compatibility
+
+- Companion `armor-bundle` change: the lexicon skips DSH-generated user messages with `source.kind === "goal"`. The goal-round driver requires exact queued content; rewriting a goal's objective no longer causes `prompt-rejected` on resume.
+- Verified separately: a synthetic goal round containing a lexicon hit stays unchanged, while a genuine user message is still rewritten.
+- The companion armor change is local to the linked `armor-bundle` and is not contained in the `dsh-wire-forge` package archive.
+
 ## 1.5.0-rc.1 — 2026-12-21
 
 ### Automatic mode router
