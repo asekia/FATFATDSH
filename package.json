@@ -1,6 +1,6 @@
 {
     "name": "dsh-wire-forge",
-    "version": "1.5.0-rc.2",
+    "version": "1.5.0-rc.3",
     "description": "DeepSeek Harness permit mode with a model-self-routed generic/PENTEST layer, no hardcoded router model, and report-gated completion.",
     "type": "module",
     "main": "index.mjs",

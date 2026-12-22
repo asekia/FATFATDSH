@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import * as forge from "./index.mjs";
 import { buildWireMessages, detectPentestTarget, installPermit } from "./permit-layer.mjs";
 import {
@@ -651,4 +652,10 @@ test("auto-route PENTEST goal stores the user's request, not the injected work o
   const out = buildWireMessages([{ role: "system", content: [{ type: "text", text: "V3 BASE" }] }, ...messages, round], options, { pentest: true, model: "DeepSeek/DeepSeek-V4.1-Flash" }, 0);
   assert.ok(out.some((message) => message.role === "developer" && message.content[0].text.includes("REHEARSAL WORK ORDER")));
   assert.ok(out.some((message) => message.role === "system" && message.content[0].text.includes("Testbench environment")));
+});
+
+test("permit preset does not mount a second native goal-round-driver", () => {
+  const preset = readFileSync(new URL("./presets/permit.patch.yml", import.meta.url), "utf8");
+  assert.equal(preset.includes("@deepseek-ai/dsh-goal-round-driver"), false);
+  assert.ok(preset.includes("@deepseek-ai/dsh-tool-goal"));
 });

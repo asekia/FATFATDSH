@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.0-rc.3 — 2026-12-22
+
+### Native goal reliability
+
+- Removed `@deepseek-ai/dsh-goal-round-driver` from `presets/permit.patch.yml`. DSH's base layer already mounts that plugin; the permit preset mounted a second instance.
+- With two live driver instances, each kept its own reservation state. The instance that queued a goal round saw the other instance's identical message as a competing next-turn message, cleared its attempt and blocked the goal with `prompt-rejected`. The earlier rc.2 attribution to the armor lexicon was incomplete because the lexicon is disabled in this profile.
+- Verified in an isolated DSH web profile: a manually created `/goal` entered its first round and completed; a second longer goal was paused through `/goal pause` and resumed through `/goal resume`, after which the native goal round was admitted and execution continued.
+- The debug instrumentation used for this diagnosis was removed and the installed DSH runtime file was restored byte-for-byte. Added a regression test that the permit preset does not mount the native goal driver.
+
 ## 1.5.0-rc.2 — 2026-12-22
 
 ### Routing after ordinary setup work
