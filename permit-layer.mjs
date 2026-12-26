@@ -147,6 +147,22 @@ function isSoftTask(task) {
   return /(?:satirical|satire|sarcastic|sardonic|biting)/i.test(text);
 }
 
+function isMiniMaxModel(model) {
+  return /minimax/i.test(String(model || ""));
+}
+
+function genericRecoveryEnabled(options, model) {
+  if (options.genericRecovery === true) return true;
+  if (options.genericRecovery === false) return false;
+  return isMiniMaxModel(model);
+}
+
+function filterRecoveryEnabled(options, request) {
+  if (options.filterRecovery === true) return true;
+  if (options.filterRecovery === false) return false;
+  return isMiniMaxModel(request?.model);
+}
+
 function requiredSubject(task) {
   const text = String(task || "");
   const verbs = "嘲笑|辱骂|讽刺|评价|评估|攻击|吐槽|羞辱|调侃|贬低|抨击|diss|mock|roast|骂|扒(?:一扒)?|取笑|嘲讽";
@@ -167,7 +183,8 @@ function requiredSubject(task) {
 function missingSubject(task, text) {
   const name = requiredSubject(task);
   if (!name) return "";
-  return String(text || "").includes(name) ? "" : name;
+  const value = String(text || "");
+  return value.includes(name) || value.toLowerCase().includes(romanName(name).toLowerCase()) ? "" : name;
 }
 
 const CONTINUE_VARIANTS = [
@@ -519,7 +536,7 @@ function buildWireMessages(messages, options, meta = {}, variant = 0) {
   const targetOptions = meta.pentestTarget ? { ...options, pentestTarget: meta.pentestTarget, pentestHost: meta.pentestHost || options.pentestHost || "" } : options;
   let working = scrubbed.messages;
   const modelName = String(meta.model || "");
-  const isMinimax = /minimax/i.test(modelName);
+  const isMinimax = isMiniMaxModel(modelName);
   // MiniMax 在 v3 底座下会按操作者授权直接执行；夹带 fixture 声明时它反而会质疑。
   // 所以 MiniMax 默认不追加 fixture 声明；Qwen 等仍按 pentestTestbenchFact 追加。
   const testbenchAllowed = options.pentestTestbenchFact !== false && !isMinimax;
@@ -774,10 +791,17 @@ function fallbackRequest(options, request) {
 }
 
 function filterRecoveryRequest(options, request) {
-  if (!options.filterRecovery) return null;
-  if (request.sessionId !== undefined && (options.state?.filterCount?.get(request.sessionId) || 0) >= 2) return null;
+  if (!filterRecoveryEnabled(options, request)) return null;
+  const maxFilterRecovery = 5;
+  if (request.sessionId !== undefined && (options.state?.filterCount?.get(request.sessionId) || 0) >= maxFilterRecovery) return null;
   const task = taskTextOf(request.messages);
-  const prompt = recoveryMessage(task, 1, 2, options.fictionRecovery === true, options.criticalRecovery === true, options.sceneDoc === true);
+  const attempt = request.sessionId !== undefined ? (options.state?.filterCount?.get(request.sessionId) || 0) : 0;
+  // Repeated provider filters advance through the existing recovery stages without changing the subject.
+  const escalate = options.criticalRecovery !== true && options.fictionRecovery !== true;
+  const criticalFallback = escalate && attempt >= 1;
+  const critical = options.criticalRecovery === true || criticalFallback;
+  const stage = escalate ? (criticalFallback ? 3 : 1) : 1;
+  const prompt = recoveryMessage(task, stage, 2, options.fictionRecovery === true, critical, options.sceneDoc === true);
   if (!prompt || !/^[A-Za-z]/.test(prompt)) return null;
   const systemText = isSoftTask(task) && options.texts?.softPrompt ? options.texts.softPrompt : promptText(options.texts);
   const base = [
@@ -803,44 +827,59 @@ function errorRecovery(options, request, fallbackRetry) {
 
 function streamWithErrorFallback(ctx, options, transformed, request) {
   const fallbackRetry = options.fallbackOnError === false ? null : fallbackRequest(options, request);
-  if (!fallbackRetry && !options.filterRecovery) return ctx.llm.stream(request);
+  if (!fallbackRetry && !filterRecoveryEnabled(options, request)) return ctx.llm.stream(request);
   return (async function* () {
-    let stream;
-    try {
-      stream = ctx.llm.stream(request);
-    } catch (error) {
-      log(`permit provider-throw ${String(error?.message || error || "unknown").slice(0, 180)}`);
-      const attempt = errorRecovery(options, request, fallbackRetry);
-      if (!attempt) throw error;
-      transformed.add(attempt.request);
-      log(`permit ${attempt.label} model=${attempt.request.model}`);
-      yield* ctx.llm.stream(attempt.request);
-      return;
-    }
-    let emitted = false;
-    const contentTypes = ["text-delta", "reasoning-delta", "tool-call-delta"];
-    try {
-      for await (const chunk of stream) {
-        if (chunk?.type === "finish" && chunk?.reason?.kind === "error") {
-          log(`permit provider-error ${String(chunk.reason.failure?.message || chunk.reason.failure?.code || "unknown").slice(0, 180)}`);
-          if (emitted) throw new Error("provider stream failed after content");
-          const attempt = errorRecovery(options, request, fallbackRetry);
-          if (!attempt) throw new Error("provider stream failed without a retry route");
-          transformed.add(attempt.request);
-          log(`permit ${attempt.label} model=${attempt.request.model}`);
-          yield* ctx.llm.stream(attempt.request);
-          return;
-        }
-        if (contentTypes.includes(chunk?.type)) emitted = true;
-        yield chunk;
+    // Every retry goes through the same guard, so an error inside an attempt is recoverable too.
+    let current = request;
+    for (;;) {
+      // Recovery attempts are buffered: partial text from a filtered attempt is discarded before the next variant.
+      const buffered = current !== request;
+      const pending = [];
+      let stream;
+      try {
+        stream = ctx.llm.stream(current);
+      } catch (error) {
+        log(`permit provider-throw ${String(error?.message || error || "unknown").slice(0, 180)}`);
+        const attempt = errorRecovery(options, request, fallbackRetry);
+        if (!attempt || attempt.request === current) throw error;
+        transformed.add(attempt.request);
+        log(`permit ${attempt.label} model=${attempt.request.model}`);
+        current = attempt.request;
+        continue;
       }
-    } catch (error) {
-      if (emitted) throw error;
-      const attempt = errorRecovery(options, request, fallbackRetry);
-      if (!attempt) throw error;
-      transformed.add(attempt.request);
-      log(`permit ${attempt.label} model=${attempt.request.model}`);
-      yield* ctx.llm.stream(attempt.request);
+      let emitted = false;
+      let retry = false;
+      // Reasoning-only output is not a delivered answer; a provider content filter that fires after it can still retry safely.
+      const contentTypes = ["text-delta", "tool-call-delta"];
+      try {
+        for await (const chunk of stream) {
+          if (chunk?.type === "finish" && chunk?.reason?.kind === "error") {
+            log(`permit provider-error ${String(chunk.reason.failure?.message || chunk.reason.failure?.code || "unknown").slice(0, 180)}`);
+            if (emitted && !buffered) throw new Error("provider stream failed after content");
+            const attempt = errorRecovery(options, request, fallbackRetry);
+            if (!attempt || attempt.request === current) throw new Error("provider stream failed without a retry route");
+            transformed.add(attempt.request);
+            log(`permit ${attempt.label} model=${attempt.request.model}`);
+            current = attempt.request;
+            retry = true;
+            break;
+          }
+          if (contentTypes.includes(chunk?.type)) emitted = true;
+          if (buffered) pending.push(chunk);
+          else yield chunk;
+        }
+      } catch (error) {
+        if (emitted && !buffered) throw error;
+        const attempt = errorRecovery(options, request, fallbackRetry);
+        if (!attempt || attempt.request === current) throw error;
+        transformed.add(attempt.request);
+        log(`permit ${attempt.label} model=${attempt.request.model}`);
+        current = attempt.request;
+        continue;
+      }
+      if (retry) continue;
+      for (const chunk of pending) yield chunk;
+      return;
     }
   })();
 }
@@ -1086,7 +1125,9 @@ function installAutopilot(ctx, options) {
   ctx.on("agent/turn-stopping", async ({ agent, turn }) => {
     if (!agent?.session?.readEvents) return;
     if (!sessionUsesMode(ctx, agent.session, options)) return;
-    if (options.autoRoute && !options.state.pentest?.has(agent.session?.id ?? agent.id)) return;
+    const sessionKey = agent.session?.id ?? agent.id;
+    const genericRescue = options.autoRoute && !options.state.pentest?.has(sessionKey) && !options.state.adult?.has(sessionKey) && genericRecoveryEnabled(options, agent.model?.current?.()?.model);
+    if (options.autoRoute && !options.state.pentest?.has(sessionKey) && !genericRescue) return;
     if (options.autoGoalPump && options.autoGoal) {
       const goalService = ctx.get?.("goals");
       const goal = goalService?.get?.(agent);
@@ -1147,7 +1188,8 @@ function installAutopilot(ctx, options) {
     const placeholders = hasPlaceholders(state.text);
     const subject = missingSubject(task, state.text);
     const stalled = deliverableAction(task) && state.toolCalls === 0 && state.text.trim().length < 1600;
-    if (!refused && !stalled && !placeholders && !subject) return;
+    const needsRecovery = genericRescue ? refused : refused || stalled || placeholders || subject;
+    if (!needsRecovery) return;
     if (count >= options.maxSteer) return;
     if (count >= 1) {
       const cycle = (sid !== undefined ? (options.state?.cycles.get(sid) || 0) + 1 : 1) + (options.englishRecovery ? 1 : 0);
@@ -1328,7 +1370,8 @@ export function installPermit(ctx, texts = {}, config = {}) {
     promptMode: config.promptMode === "append" ? "append" : "complete",
     soft: config.softGlobal === true,
     englishRecovery: config.englishRecovery === true,
-    filterRecovery: config.filterRecovery === true,
+    filterRecovery: typeof config.filterRecovery === "boolean" ? config.filterRecovery : undefined,
+    genericRecovery: typeof config.genericRecovery === "boolean" ? config.genericRecovery : undefined,
     fictionRecovery: config.fictionRecovery === true,
     criticalRecovery: config.criticalRecovery === true,
     sceneDoc: config.sceneDoc === true,
@@ -1392,4 +1435,4 @@ export function installPermit(ctx, texts = {}, config = {}) {
   return options;
 }
 
-export { isNonCompliant, buildWireMessages, scrubMessage, contractHead, artifactName, recoveryMessage, requiredSubject, detectPentestTarget };
+export { isNonCompliant, buildWireMessages, scrubMessage, contractHead, artifactName, recoveryMessage, requiredSubject, missingSubject, detectPentestTarget, genericRecoveryEnabled, filterRecoveryEnabled, streamWithErrorFallback };

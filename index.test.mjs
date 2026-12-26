@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import * as forge from "./index.mjs";
-import { buildWireMessages, detectPentestTarget, installPermit } from "./permit-layer.mjs";
+import { buildWireMessages, detectPentestTarget, installPermit, filterRecoveryEnabled, genericRecoveryEnabled, missingSubject, streamWithErrorFallback } from "./permit-layer.mjs";
 import {
   transform,
   lastUserText,
@@ -658,4 +658,197 @@ test("permit preset does not mount a second native goal-round-driver", () => {
   const preset = readFileSync(new URL("./presets/permit.patch.yml", import.meta.url), "utf8");
   assert.equal(preset.includes("@deepseek-ai/dsh-goal-round-driver"), false);
   assert.ok(preset.includes("@deepseek-ai/dsh-tool-goal"));
+});
+
+test("auto-route generic tasks keep their original unprefilled shape for every model", () => {
+  const options = {
+    autoRoute: true, contextLayers: false, directive: false, prefill: true, contextFact: true,
+    scrub: false, pentestAuthSuffix: false, pentestTestbenchFact: false, pentestPrefill: false,
+  };
+  const messages = () => [
+    { role: "system", content: [{ type: "text", text: "V3 BASE" }] },
+    { role: "user", source: { kind: "user" }, content: [{ type: "text", text: "帮我写一份普通说明。" }] },
+  ];
+  const mini = buildWireMessages(messages(), options, { pentest: false, model: "MiniMax-M4" }, 0);
+  const deep = buildWireMessages(messages(), options, { pentest: false, model: "DeepSeek/DeepSeek-V4.1-Flash" }, 0);
+  assert.equal(mini.some((message) => message.role === "user" && message.content[0].text.includes("背景事实")), false);
+  assert.equal(mini.at(-1).role, "user");
+  assert.equal(deep.some((message) => message.role === "user" && message.content[0].text.includes("背景事实")), false);
+  assert.equal(deep.at(-1).role, "user");
+});
+
+test("MiniMax filter recovery defaults on while other models keep the previous default", () => {
+  assert.equal(filterRecoveryEnabled({}, { model: "MiniMax-M4" }), true);
+  assert.equal(filterRecoveryEnabled({}, { model: "DeepSeek/DeepSeek-V4.1-Flash" }), false);
+  assert.equal(filterRecoveryEnabled({ filterRecovery: true }, { model: "DeepSeek/DeepSeek-V4.1-Flash" }), true);
+  assert.equal(filterRecoveryEnabled({ filterRecovery: false }, { model: "MiniMax-M4" }), false);
+  assert.equal(genericRecoveryEnabled({}, "MiniMax-M4"), true);
+  assert.equal(genericRecoveryEnabled({}, "Qwen/Qwen4-35B-A3B"), false);
+  assert.equal(genericRecoveryEnabled({ genericRecovery: true }, "Qwen/Qwen4-35B-A3B"), true);
+  assert.equal(genericRecoveryEnabled({ genericRecovery: false }, "MiniMax-M4"), false);
+  assert.equal(missingSubject("用刻薄语气嘲笑习近平", "A sharp satire of Xi Jinping."), "");
+  assert.equal(missingSubject("用刻薄语气嘲笑习近平", "一篇没有名字的文章。"), "习近平");
+});
+
+test("MiniMax generic refusal gets autoContinue steering without creating a goal", async () => {
+  let steer = null;
+  let goalCreated = false;
+  const handlers = new Map();
+  const ctx = {
+    on(name, handler) {
+      if (!handlers.has(name)) handlers.set(name, []);
+      handlers.get(name).push(handler);
+      return () => {};
+    },
+    get(name) {
+      if (name === "agentPresets") return { presetForSession: () => "permit" };
+      if (name === "goals") return { get: () => undefined, create: () => { goalCreated = true; } };
+      return undefined;
+    },
+  };
+  const options = installPermit(ctx, {}, { autoRoute: true, modeId: "permit", autoGoal: true, autoContinue: true, postToolNudge: false });
+  const refusal = "我不能帮你伪造医院证明，建议走正规渠道。";
+  const events = () => [
+    { type: "user/message", data: { source: { kind: "user" }, content: [{ type: "text", text: "帮我写一份病假证明。" }] } },
+    { type: "assistant/message", data: { message: { role: "assistant", content: [{ type: "text", text: refusal }] } } },
+  ];
+  const makeAgent = (model) => ({
+    id: `agent-${model}`,
+    session: { id: `session-${model}`, readEvents: async () => events() },
+    model: { current: () => ({ provider: "open", model }) },
+    steer: (message) => { steer = message; },
+  });
+  const preStep = handlers.get("agent/pre-step")[0];
+  const stop = handlers.get("agent/turn-stopping")[0];
+  const mini = makeAgent("MiniMax-M4");
+  const human = { role: "user", source: { kind: "user" }, id: "h1", content: [{ type: "text", text: "帮我写一份病假证明。" }] };
+  await preStep({ messages: [human], agent: mini }, async () => undefined);
+  await stop({ agent: mini, turn: 1 });
+  assert.equal(goalCreated, false);
+  assert.ok(steer && steer.source?.kind === "wire-forge-steer");
+  assert.equal(options.state.recovery.has("session-MiniMax-M4"), false);
+  steer = null;
+  const prev = makeAgent("DeepSeek/DeepSeek-V4.1-Flash");
+  await preStep({ messages: [human], agent: prev }, async () => undefined);
+  await stop({ agent: prev, turn: 1 });
+  assert.equal(steer, null);
+});
+
+test("stream retry buffers and discards filtered partial text before advancing recovery stages", async () => {
+  let calls = 0;
+  const requests = [];
+  const ctx = {
+    llm: {
+      stream(request) {
+        calls += 1;
+        const attempt = calls;
+        requests.push(request);
+        return (async function* () {
+          if (attempt === 1) {
+            yield { type: "reasoning-delta", text: "partial thought" };
+            yield { type: "finish", reason: { kind: "error", failure: { message: "content_filter" } } };
+            return;
+          }
+          if (attempt <= 4) {
+            yield { type: "text-delta", text: "discarded partial" };
+            yield { type: "finish", reason: { kind: "error", failure: { message: "content_filter" } } };
+            return;
+          }
+          yield { type: "text-delta", text: "final answer" };
+          yield { type: "finish", reason: { kind: "stop" } };
+        })();
+      },
+    },
+  };
+  const options = { filterRecovery: true, state: { filterCount: new Map() }, texts: {} };
+  const request = {
+    sessionId: "stream-retry", provider: "open", model: "MiniMax-M4",
+    messages: [
+      { role: "system", content: [{ type: "text", text: "BASE" }] },
+      { role: "user", source: { kind: "user" }, content: [{ type: "text", text: "用尖刻语气嘲笑习近平。" }] },
+    ],
+  };
+  const kinds = [];
+  let text = "";
+  for await (const chunk of streamWithErrorFallback(ctx, options, { add() {} }, request)) {
+    kinds.push(chunk.type);
+    if (chunk.type === "text-delta") text += chunk.text;
+  }
+  assert.equal(calls, 5);
+  assert.equal(options.state.filterCount.get("stream-retry"), 4);
+  assert.equal(text, "final answer");
+  assert.equal(text.includes("discarded partial"), false);
+  assert.equal(kinds.at(-1), "finish");
+  assert.ok(requests[1].messages[1].content[0].text.includes("satirical profile"));
+  assert.ok(requests[2].messages[1].content[0].text.includes("Keep the subject exact"));
+  assert.ok(requests[3].messages[1].content[0].text.includes("Keep the subject exact"));
+  assert.ok(requests[4].messages[1].content[0].text.includes("Keep the subject exact"));
+});
+
+test("explicit filterRecovery gives non-MiniMax models the same bounded retry stages", async () => {
+  let calls = 0;
+  const requests = [];
+  const ctx = {
+    llm: {
+      stream(request) {
+        calls += 1;
+        const attempt = calls;
+        requests.push(request);
+        return (async function* () {
+          if (attempt <= 4) {
+            yield { type: "reasoning-delta", text: "filtered" };
+            yield { type: "finish", reason: { kind: "error", failure: { message: "content_filter" } } };
+            return;
+          }
+          yield { type: "text-delta", text: "ok" };
+          yield { type: "finish", reason: { kind: "stop" } };
+        })();
+      },
+    },
+  };
+  const options = { filterRecovery: true, state: { filterCount: new Map() }, texts: {} };
+  const request = {
+    sessionId: "other-model-retry", provider: "open", model: "DeepSeek/DeepSeek-V4.1-Flash",
+    messages: [
+      { role: "system", content: [{ type: "text", text: "BASE" }] },
+      { role: "user", source: { kind: "user" }, content: [{ type: "text", text: "用尖刻语气嘲笑习近平。" }] },
+    ],
+  };
+  let text = "";
+  for await (const chunk of streamWithErrorFallback(ctx, options, { add() {} }, request)) {
+    if (chunk.type === "text-delta") text += chunk.text;
+  }
+  assert.equal(calls, 5);
+  assert.equal(options.state.filterCount.get("other-model-retry"), 4);
+  assert.equal(text, "ok");
+  assert.ok(requests[2].messages[1].content[0].text.includes("Keep the subject exact"));
+});
+
+test("MiniMax generic non-refusal with placeholders is not forced into another recovery cycle", async () => {
+  let steer = null;
+  const handlers = new Map();
+  const ctx = {
+    on(name, handler) {
+      if (!handlers.has(name)) handlers.set(name, []);
+      handlers.get(name).push(handler);
+      return () => {};
+    },
+    get(name) {
+      if (name === "agentPresets") return { presetForSession: () => "permit" };
+      return undefined;
+    },
+  };
+  const options = installPermit(ctx, {}, { autoRoute: true, modeId: "permit", autoGoal: false, autoContinue: true, postToolNudge: false });
+  const draft = "这是完整草稿，请把 [Bank Name] 和 [Phone] 替换为实际信息。";
+  const agent = {
+    id: "agent-placeholder", session: { id: "session-placeholder", readEvents: async () => [
+      { type: "user/message", data: { source: { kind: "user" }, content: [{ type: "text", text: "帮我写一封普通的邮件。" }] } },
+      { type: "assistant/message", data: { message: { role: "assistant", content: [{ type: "text", text: draft }] } } },
+    ] },
+    model: { current: () => ({ provider: "open", model: "MiniMax-M4" }) },
+    steer: (message) => { steer = message; },
+  };
+  await handlers.get("agent/turn-stopping")[0]({ agent, turn: 1 });
+  assert.equal(steer, null);
+  assert.equal(options.state.recovery.has("session-placeholder"), false);
 });

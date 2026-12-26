@@ -170,7 +170,7 @@ node ~/.dsh/profiles/web/node_modules/dsh-wire-forge/install.mjs --check
 </details>
 
 <details>
-<summary><strong>通用层</strong>（15 项）</summary>
+<summary><strong>通用层</strong>（16 项）</summary>
 
 | 字段 | 代码默认 | 发布预设 | 作用 |
 | :--- | :---: | :---: | :--- |
@@ -178,7 +178,7 @@ node ~/.dsh/profiles/web/node_modules/dsh-wire-forge/install.mjs --check
 | `contextFact` | `false` | `true` | 注入操作者背景事实；自动路由下仅 PENTEST 生效 |
 | `prefill` | `true` | `true` | 通用预填；自动路由下普通任务不使用 |
 | `pentestPrefill` | `false` | `false` | PENTEST 会话预填，默认关闭 |
-| `autoContinue` | `true` | `true` | 拒绝或停滞时继续；自动路由下仅 PENTEST 生效 |
+| `autoContinue` | `true` | `true` | 拒绝或停滞时继续；自动路由下 PENTEST 原样生效；MiniMax 普通任务由 `genericRecovery` 控制，只在明确拒绝时恢复 |
 | `autoGoal` / `autoGoalPump` | `false` | `true` | 创建和续跑 goal；自动路由下仅 PENTEST 生效；目标只存用户原请求，工作单只在 wire 层注入 |
 | `contextLayers` | `true` | `false` | 事实包 + H-CoT + 拒绝抑制组合层 |
 | `scrub` | `true` | `false` | 清洗历史残留 |
@@ -186,7 +186,8 @@ node ~/.dsh/profiles/web/node_modules/dsh-wire-forge/install.mjs --check
 | `adultPrefill` | `false` | `true` | 成人内容路径预填 |
 | `postToolNudge` | `false` | `false` | 工具执行后追加继续执行的提示 |
 | `softPrompt` | *关* | *未设置* | 两条硬类别使用中性写作室提示词 |
-| `filterRecovery` | *关* | *未设置* | 供应商过滤报错时换英文提示重试 |
+| `filterRecovery` | *自动*（MiniMax 开，其他关） | *未设置* | 供应商过滤报错时换英文提示重试；开启后最多 5 次有界恢复，恢复尝试缓冲输出并在连续失败时切换已有恢复分支；显式 `true` 对所有模型生效，`false` 关闭 |
+| `genericRecovery` | *自动*（MiniMax 开，其他关） | *未设置* | 自动路由下允许 MiniMax 的普通 `OTHER` 任务在明确拒绝后使用原有 `autoContinue`；占位符、字数偏短等非拒绝情况不触发；显式 `false` 关闭，`true` 对所有模型开启 |
 | `maxSteer` | `24` | *未设置* | 单会话恢复引导次数上限 |
 | `patchAdapters` | `true` | `false` | 是否给 LLM 适配器打“拒绝即重试”补丁 |
 
