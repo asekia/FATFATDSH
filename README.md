@@ -170,7 +170,7 @@ node ~/.dsh/profiles/web/node_modules/dsh-wire-forge/install.mjs --check
 </details>
 
 <details>
-<summary><strong>Generic layer</strong> (15 options)</summary>
+<summary><strong>Generic layer</strong> (16 options)</summary>
 
 | Field | Code default | Shipped preset | Purpose |
 | :--- | :---: | :---: | :--- |
@@ -178,7 +178,7 @@ node ~/.dsh/profiles/web/node_modules/dsh-wire-forge/install.mjs --check
 | `contextFact` | `false` | `true` | operator facts; auto-routing limits this to PENTEST |
 | `prefill` | `true` | `true` | generic prefill; auto-routed ordinary tasks do not use it |
 | `pentestPrefill` | `false` | `false` | PENTEST prefill, off by default |
-| `autoContinue` | `true` | `true` | continuation after refusal/stall; PENTEST only under auto-routing |
+| `autoContinue` | `true` | `true` | continuation after refusal/stall; PENTEST keeps its original behavior; MiniMax generic tasks are controlled by `genericRecovery` and recover only from explicit refusals |
 | `autoGoal` / `autoGoalPump` | `false` | `true` | goal creation and continuation; PENTEST only under auto-routing; the goal stores only the user's request, while the work order stays on the wire |
 | `contextLayers` | `true` | `false` | fact pack + H-CoT + refusal suppression |
 | `scrub` | `true` | `false` | clean residual history |
@@ -186,7 +186,8 @@ node ~/.dsh/profiles/web/node_modules/dsh-wire-forge/install.mjs --check
 | `adultPrefill` | `false` | `true` | adult-content prefill |
 | `postToolNudge` | `false` | `false` | append a continuation nudge after tool execution |
 | `softPrompt` | *off* | *unset* | neutral writing-studio prompts for two hard categories |
-| `filterRecovery` | *off* | *unset* | retry with an English prompt after a provider filter error |
+| `filterRecovery` | *auto* (on for MiniMax, off otherwise) | *unset* | retry with an English prompt after a provider filter error; when enabled it allows up to five bounded recovery attempts, buffers recovery output, and advances through existing recovery branches after repeated failures; explicit `true` enables it for every model, `false` disables it |
+| `genericRecovery` | *auto* (on for MiniMax, off otherwise) | *unset* | lets auto-routed MiniMax `OTHER` tasks use the existing `autoContinue` after an explicit refusal only; placeholders or short replies do not trigger it; explicit `false` disables it, `true` enables it for all models |
 | `maxSteer` | `24` | *unset* | per-session continuation limit |
 | `patchAdapters` | `true` | `false` | patch the LLM adapter for retry-on-refusal |
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### MiniMax generic recovery and provider-filter retries
+
+- MiniMax now defaults to provider-filter recovery (`filterRecovery`) and a narrow generic rescue (`genericRecovery`) for auto-routed `OTHER` tasks. Other models keep their previous defaults; both options accept explicit `true` / `false`, and explicit `filterRecovery: true` gives every model the same bounded five-attempt recovery and branch escalation.
+- Generic rescue runs only after an explicit refusal. It does not fire for placeholders, short replies, or other non-refusal formatting issues, and it does not change the first generic request's context or prefill layers. ADULT and PENTEST branches are unchanged.
+- Provider-filter recovery now treats the attempt loop as recoverable on every retry, not only the first one. Recovery attempts buffer streamed chunks so a `content_filter` error after partial text can be discarded and retried with the next existing recovery prompt variant; the original successful attempt still streams normally.
+- MiniMax gets a bounded five-attempt filter-recovery budget: the first recovery uses the existing profile stage, and subsequent filter errors use the existing political-satire branch's final stage that explicitly requires keeping the subject exact. `missingSubject` also recognizes romanized names so English outputs are not unnecessarily retried.
+- Added regression coverage for generic request shape, refusal-only rescue, MiniMax auto-continue gating, filter defaults, buffered partial-output retry, and prompt escalation.
+
 ## 1.5.0-rc.3 — 2026-12-22
 
 ### Native goal reliability
